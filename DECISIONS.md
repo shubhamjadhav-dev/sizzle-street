@@ -85,3 +85,127 @@ and the app will use staged rollouts. The plan is in `README.md`.
 
 **Honest limits:** the prototype lives in `src/SizzleStreet.Prototype` and is compiled only by Unity, so it is **not covered by CI**.
 The AI compile-checked it against Unity 2021.3 reference assemblies (warnings as errors) but could not run it in the Unity Editor.
+
+---
+
+## D-007 — Input handling in the Unity project
+
+| Option | Pros | Cons |
+|---|---|---|
+| A. Input System only (the template's default) | Unity's recommended setting | Unity's docs say runtime `OnGUI` gets no input, so the prototype's buttons would not work |
+| **B. Both (`activeInputHandler: 2`)** | The fix Unity documents for `OnGUI`; new UI can still use the Input System | Input is processed twice; Unity warns that the old Input Manager is marked for deprecation |
+| C. Old Input Manager only | Works with `OnGUI` | Marked for deprecation; the real UI would have to switch back |
+
+**Chosen: B, while the IMGUI prototype exists (D-006).** Go back to A when the real UI replaces it.
+Checked in the Editor with real mouse clicks (start level, pantry, station). Not yet checked on an Android device.
+
+**Superseded by D-010:** the prototype is gone, so the project is back on A.
+
+---
+
+## D-008 — How the game earns money
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Rewarded ads + one-time "Remove Ads" + coin packs + cosmetics** | Players choose to watch or pay; every level stays winnable for free | Needs ad and store accounts, a privacy policy and purchase checks |
+| B. A plus boosters and a season pass | More things to sell | Boosters drift towards pay-to-win; a season pass needs new content all the time |
+| C. Paid app, no ads | Simplest and cleanest | Very few people pay up front for casual mobile games |
+
+**Chosen: A** (by the project owner, 2026-12-17). Not built yet.
+
+**Open point for Constitution Art. 6:** ad services normally collect data such as an advertising ID. Before adding one, record here
+which service, what it collects, and how players are asked for consent.
+
+---
+
+## D-009 — Where the art comes from
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Draw our own as SVG code (`art/sprites.mjs`), rendered to PNG by a script** | Original and free; one consistent style; changing a colour or adding a food is a small edit | Simple flat style; no frame-by-frame animation |
+| B. Buy an asset pack | Polished and quick | Other games use the same pictures; licence limits; hard to extend in the same style |
+| C. Hire an artist | Best, most distinctive result | Costs money and time before we know the game is fun |
+
+**Chosen: A for now.** C is worth considering before the store launch. Replacing a picture only means replacing a PNG with the same name.
+The font is Lilita One (SIL Open Font License, included next to the font file), which allows use in commercial games.
+
+---
+
+## D-010 — The real game screens (replaces the D-006 prototype)
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Unity UI (uGUI) built from C# code at start-up** | Nothing to set up in the Editor; easy to review in a pull request; works with the Input System, so D-007 goes back to Unity's default | Layout is changed in code, not by dragging |
+| B. uGUI scenes and prefabs | Drag-and-drop editing | Much manual Editor work; hard to review |
+| C. UI Toolkit | Unity's newer UI system | Less common for in-game animation and effects |
+
+**Chosen: A.** The scripts are in `unity/Assets/Scripts/`.
+
+**Gap closed by D-011:** level goals, the menu and customer arrivals moved to `SizzleStreet.Core` with tests and a seeded random.
+
+---
+
+## D-011 — Saving progress
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Own small text file, with rules in the core; a checksum and a backup copy** | Damage is noticed and the previous save is used; fully tested without Unity | A little code of our own |
+| B. Unity `PlayerPrefs` | Built in, very little code | Meant for settings; no backup and no way to notice damage |
+| C. Cloud save | Survives a lost or new phone | Needs accounts and a backend, which the MVP excludes (PRD §4) |
+
+**Chosen: A.** `SaveFile` (core) decides what a valid save is; `SaveStore` (Unity) only reads and writes the files.
+Saved after every finished level and every purchase. A save from a newer version is never overwritten.
+
+**Limits:** deleting the app or changing phone loses progress. The checksum detects damage, not cheating, so
+paid items (D-008) must be restored from the store, never trusted from this file.
+
+---
+
+## D-012 — Tutorial
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. A practice round with the real kitchen, one action at a time** | Players learn by doing; nothing burns and nobody leaves while they read | Needs its own small rules class |
+| B. Pages of pictures and text | Quick to make | Most players skip them |
+| C. Hints during level 1 | No separate screen | The clock runs while the player is still reading |
+
+**Chosen: A.** `Tutorial` (core, tested) decides which tap is right; `TutorialView` (Unity) draws the hand and the text.
+It can be skipped, repeated with the "?" button, and gives no coins. Players with a save from before this
+version see it only if they are still on level 1.
+
+---
+
+## D-013 — Sound
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Original sounds and music made by code in `audio/`** | Free, nobody else owns them, every change is reviewable | Simpler than recorded sound |
+| B. Free sound packs | More realistic | Every licence must be checked and credited; other games use the same files |
+| C. Buy sounds or hire a composer | Best quality | Costs money before the game earns any |
+
+**Chosen: A** for now; C can replace single files later, keeping the same names.
+The on/off choices are settings, not progress, so they are kept in Unity `PlayerPrefs` (see D-011, option B).
+A missing sound only logs a warning, and everything a sound tells is also shown on screen.
+
+---
+
+## D-014 — Serving trays and partial orders
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Two places per dish; food finds its own place; dishes are served one by one** | Prepare ahead; every tap is clear; no wrong plates to clean up | Larger screen layout; a full tray can make food burn |
+| B. One shared plate for the whole order (before) | Simple | Only one customer at a time; mistakes must be thrown away |
+| C. Drag food to trays and customers | Feels physical | Slow and hard with one hand on a phone |
+
+**Chosen: A**, asked for by the project owner.
+- Burger buns and hot dog rolls are separate ingredients, so every ingredient belongs to exactly one dish.
+- Finished food goes to the customer with the least patience. Tapping a customer gives them everything that is ready for them.
+- Each dish is paid at once, so a customer who leaves half-served has still paid for what they got.
+- "Wrong dish" can no longer happen; only a lost customer resets the combo.
+
+**Coin goals changed:** they used to grow without limit, so far levels could not be won (Constitution Art. 1).
+Now they start at 70, grow by 15 and stop at 190. `WinnableLevelsTests` plays levels with one calm tap every
+1.2 seconds and no upgrades, and must win at least 9 out of 10.
+
+**Art:** the light and shade on every picture is added by one filter in `art/sprites.mjs` (see D-009).
+Other games in the genre are a reference for layout and quality only; all drawings are our own.

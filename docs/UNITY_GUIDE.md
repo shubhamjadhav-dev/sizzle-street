@@ -3,8 +3,7 @@
 This guide takes you from "never opened Unity" to **playing Sizzle Street on your computer** (and then on your Android phone).
 It takes about 1–2 hours, mostly waiting for downloads. You don't need to write any code.
 
-> **What you'll see:** a *grey-box prototype*: plain buttons and boxes, no art yet. All the real rules work:
-> cooking, burning, customers, coins, combos, stars and upgrades. Art and polish come later.
+> **What you'll see:** the real game with its own art: a street kitchen, customers, coins, stars and upgrades. The first Play opens a short tutorial, and there is sound and music.
 
 ---
 
@@ -47,6 +46,9 @@ It takes about 1–2 hours, mostly waiting for downloads. You don't need to writ
 
 ## Step 3 — Create the Unity project inside the repo
 
+> **Already done:** the repo now contains `unity/` with the game package added (Steps 3 and 4).
+> In Unity Hub choose **Projects → Add → Add project from disk**, pick `sizzle-street/unity`, then go to Step 5.
+
 1. Unity Hub → **Projects → New project**.
 2. Select the editor version you just installed (top of the window).
 3. Pick the template **Universal 2D**. If you don't see it, pick any template with **2D** in its name.
@@ -78,14 +80,13 @@ You should now have `sizzle-street/unity/` next to `sizzle-street/src/`.
 
 ### How to play
 
-- **Shop screen:** shows your coins and upgrades. Tap **Start level 1**.
-- **Customers** (top row) each want a dish, e.g. *Burger = bun + patty*. The bar is their patience: green is happy, red is about to leave.
-- **Pantry** (lower buttons): put a *patty* or *sausage* on a grill, or a *potato* in the fryer. Tap **Add bun to plate** for buns.
-- **Stations** turn **yellow** while cooking and **green** when ready. Tap a green station to move the food to your plate.
-  Wait too long and it turns **dark grey (burnt)**: tap it to throw it away.
-- When your **plate** matches a customer's order, tap their **Serve plate** button. Faster serves give bigger tips, and serving in a row builds a **combo**.
-- Wrong dish? The customer refuses it and your combo resets. Use **Trash plate** to start over.
-- When the 90-second timer ends: reach the coin goal to win 1–3 stars. Coins go to your wallet; spend them in the shop on upgrades.
+- **Start screen:** your coins and two upgrades. Tap **Play level 1**.
+- **Customers** show the dish they want and its ingredients. The bar is their patience; watch their faces too.
+- **Ingredients** (bottom row): tap **Patty** or **Sausage** to use a grill, **Potato** for the fryer. **Bun** and **Roll** go straight to a burger or hot dog tray.
+- **Stations:** when it says **READY!**, tap the food. It goes to its own place by itself. Too late and it burns: tap to bin it.
+- **Serve:** tap finished food and it goes to whoever needs it most, or tap a customer to give them everything that is ready. You can serve a big order one dish at a time. Faster serves give bigger tips, and serving in a row builds a **combo**.
+- **Trays full?** Each dish has two places. If both are taken, serve one first, or the food on the grill will burn.
+- After 90 seconds: reach the coin goal to win 1–3 stars, then spend your coins on upgrades.
 
 Press **▶** again to stop. ⚠️ Changes you make in the Editor *while playing* are thrown away when you stop. That's normal Unity behaviour.
 
@@ -112,8 +113,10 @@ path, so it works on any computer).
 1. On the phone: **Settings → About phone →** tap **Build number** 7 times (this unlocks *Developer options*).
    Then **Settings → Developer options → USB debugging: ON**.
 2. Connect the phone with a USB cable and accept the "Allow USB debugging?" prompt on the phone.
-3. In Unity: **File → Build Profiles** (older Unity: **File → Build Settings**) → select **Android** → **Switch Platform** (takes a while the first time).
-4. Click **Build And Run**, choose a file name (e.g. `sizzle.apk`), and wait. The game opens on your phone.
+3. In Unity's top menu: **Sizzle Street → Build Android test app**. The first build takes about 15 minutes; later ones are usually faster.
+4. Copy `unity/Builds/SizzleStreet-test.apk` to the phone and open it there, or run `adb install -r unity/Builds/SizzleStreet-test.apk` from the repo folder.
+
+> The app ID is `com.sizzlestreet.game` (in `unity/Assets/Editor/AndroidBuild.cs`). It can be changed until the first upload to Google Play, never after.
 
 ---
 
@@ -131,8 +134,8 @@ path, so it works on any computer).
 
 ## What comes next (in order)
 
-1. **Real UI and art:** replace the grey boxes with sprites and Unity UI (the rules don't change, only the drawing).
-2. **Saving progress:** keep coins and upgrades between sessions.
-3. **Sound and juice:** sizzle sounds, coin pops, animations.
-4. **Money:** in-app purchases and ads, once you've chosen the model (see the open question in our chat / `DECISIONS.md`).
+1. ~~**Real UI and art**~~ (done)
+2. ~~**Saving progress**~~ (done: coins, upgrades and your next level are kept when you close the game)
+3. ~~**Sound and tutorial**~~ Done. To change a sound, edit `audio/sounds.mjs` and run `node audio/build.mjs`.
+4. **Money:** in-app purchases and ads, as decided in `DECISIONS.md` D-008.
 5. **Store accounts:** Google Play Console ($25 one-time), Apple Developer Program ($99/year), privacy policy.
