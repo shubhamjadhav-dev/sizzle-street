@@ -95,3 +95,18 @@ Main flow:
 3. Goal reached → level *Won* with 1–3 stars.
 
 **Error flow E1 — goal missed:** earned coins < goal → level *Lost*, 0 stars. Further serves are rejected with `LevelOver`.
+
+### UC-5: Keep progress between sessions
+**Actor:** System · **Precondition:** the player has finished a level or bought an upgrade before.
+
+Main flow:
+1. After every finished level and every purchase, the game saves the next level, coins and upgrade levels on the device.
+2. The player closes the game and opens it again later.
+3. The game loads the save and the shop shows the same coins, upgrades and next level.
+
+A level that is still being played is not saved; leaving mid-level only loses that level.
+
+**Error flow E1 — save damaged:** the file was cut off or changed → the previous save (backup) is used and the player is told.
+**Error flow E2 — save and backup both damaged:** the game starts from level 1 and says so; it never crashes.
+**Error flow E3 — save from a newer version:** the file is left untouched, nothing is saved in this session, and the player is asked to update the game.
+**Error flow E4 — saving fails (e.g. storage full):** the player is told; play continues.
