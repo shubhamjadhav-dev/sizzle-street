@@ -26,6 +26,25 @@ namespace SizzleStreet.Core.Tests
             Assert.That(result.CanSave, Is.True);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Load_TutorialSeen_IsRemembered(bool seen) // UC-6 E2 and E3
+        {
+            var progress = new PlayerProgress();
+            if (seen) progress.MarkTutorialSeen();
+            Assert.That(SaveFile.Load(SaveFile.Write(progress), null).Progress.TutorialSeen, Is.EqualTo(seen));
+        }
+
+        [TestCase(1, false)]
+        [TestCase(2, true)]
+        public void Load_SaveFromBeforeTheTutorial_OnlyShowsItToBeginners(int level, bool seen)
+        {
+            var old = SaveFile.Seal("version=1\nlevel=" + level + "\ncoins=5\nupgrade.faster-stove=0\n");
+            var result = SaveFile.Load(old, null);
+            Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.Loaded));
+            Assert.That(result.Progress.TutorialSeen, Is.EqualTo(seen));
+        }
+
         [Test]
         public void Load_NoFiles_StartsNewGame()
         {

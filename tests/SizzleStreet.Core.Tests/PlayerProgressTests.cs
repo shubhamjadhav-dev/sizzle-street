@@ -31,6 +31,15 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
+        public void TutorialSeen_IsFalseUntilMarked()
+        {
+            var progress = new PlayerProgress();
+            Assert.That(progress.TutorialSeen, Is.False);
+            progress.MarkTutorialSeen();
+            Assert.That(progress.TutorialSeen, Is.True);
+        }
+
+        [Test]
         public void FinishLevel_Won_AddsCoinsAndMovesToNextLevel()
         {
             var progress = new PlayerProgress();

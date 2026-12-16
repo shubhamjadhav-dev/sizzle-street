@@ -110,3 +110,27 @@ A level that is still being played is not saved; leaving mid-level only loses th
 **Error flow E2 — save and backup both damaged:** the game starts from level 1 and says so; it never crashes.
 **Error flow E3 — save from a newer version:** the file is left untouched, nothing is saved in this session, and the player is asked to update the game.
 **Error flow E4 — saving fails (e.g. storage full):** the player is told; play continues.
+
+### UC-6: Learn the game in a practice round
+**Actor:** New player · **Precondition:** the tutorial was never finished or skipped, and the player taps Play.
+
+Main flow:
+1. One customer orders a burger. There is no time limit, the customer does not lose patience and food does not burn.
+2. A hand and a short text show one action at a time: cook a patty, take it when ready, add a bun, serve the customer.
+3. After serving, a card explains the rest: burning, clearing the plate and the coin goal.
+4. The game remembers that the tutorial was seen and the real level starts.
+
+Practice coins are not added to the wallet. The "?" button on the start screen repeats the tutorial at any time.
+
+**Error flow E1 — wrong tap:** anything other than the shown action changes nothing; the hint stays and draws attention.
+**Error flow E2 — player skips:** the Skip button ends the tutorial; it does not come back by itself.
+**Error flow E3 — game closed half-way:** the tutorial starts from the beginning next time.
+
+### UC-7: Turn sound and music off
+**Actor:** Player · **Precondition:** start screen is open.
+
+Main flow:
+1. The player taps the sound or the music button; it switches off or on immediately and the icon changes.
+2. The choice is remembered the next time the game opens.
+
+**Error flow E1 — sound not available on the device:** the game stays fully playable; everything a sound tells is also visible on screen.
