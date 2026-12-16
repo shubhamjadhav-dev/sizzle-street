@@ -27,3 +27,5 @@ artifacts/
 # Files Unity generates for IDEs inside the Unity project
 unity/*.csproj
 unity/*.sln
+unity/*.slnx
+unity/.vscode/

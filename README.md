@@ -3,7 +3,7 @@
 An original time-management cooking game for Android and iOS, built with **Unity + C#**.
 Cook ingredients before they burn, serve customers before they lose patience, earn coins, and upgrade your kitchen.
 
-> Status: game rules (`SizzleStreet.Core`) are done and tested, and a **grey-box playable prototype** for Unity is written (compile-checked, not yet run in the Unity Editor).
+> Status: game rules (`SizzleStreet.Core`) are done and tested, and a **grey-box playable prototype** for Unity runs in the Unity Editor (6000.7.0f1). It has not been tried on a phone yet.
 > Real art, UI, saving and monetisation are next.
 >
 > **New to Unity? Start with [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md).**
@@ -17,7 +17,7 @@ Cook ingredients before they burn, serve customers before they lose patience, ea
 | `src/SizzleStreet.Prototype/` | Grey-box playable prototype for Unity (creates itself when you press Play) |
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (42 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
-| `unity/` | The Unity project (created by following the guide) |
+| `unity/` | The Unity project (Universal 2D template, Unity 6000.7.0f1) |
 | `PRD.md` | Problem, users, features, use cases with error flows |
 | `CONSTITUTION.md`, `AGENTS.md`, `RULES.md`, `CLAUDE.md` | Principles and rules for humans and AI agents |
 | `DECISIONS.md` | Options considered and what was chosen |

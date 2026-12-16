@@ -85,3 +85,16 @@ and the app will use staged rollouts. The plan is in `README.md`.
 
 **Honest limits:** the prototype lives in `src/SizzleStreet.Prototype` and is compiled only by Unity, so it is **not covered by CI**.
 The AI compile-checked it against Unity 2021.3 reference assemblies (warnings as errors) but could not run it in the Unity Editor.
+
+---
+
+## D-007 — Input handling in the Unity project
+
+| Option | Pros | Cons |
+|---|---|---|
+| A. Input System only (the template's default) | Unity's recommended setting | Unity's docs say runtime `OnGUI` gets no input, so the prototype's buttons would not work |
+| **B. Both (`activeInputHandler: 2`)** | The fix Unity documents for `OnGUI`; new UI can still use the Input System | Input is processed twice; Unity warns that the old Input Manager is marked for deprecation |
+| C. Old Input Manager only | Works with `OnGUI` | Marked for deprecation; the real UI would have to switch back |
+
+**Chosen: B, while the IMGUI prototype exists (D-006).** Go back to A when the real UI replaces it.
+Checked in the Editor with real mouse clicks (start level, pantry, station). Not yet checked on an Android device.

@@ -47,6 +47,9 @@ It takes about 1–2 hours, mostly waiting for downloads. You don't need to writ
 
 ## Step 3 — Create the Unity project inside the repo
 
+> **Already done:** the repo now contains `unity/` with the game package added (Steps 3 and 4).
+> In Unity Hub choose **Projects → Add → Add project from disk**, pick `sizzle-street/unity`, then go to Step 5.
+
 1. Unity Hub → **Projects → New project**.
 2. Select the editor version you just installed (top of the window).
 3. Pick the template **Universal 2D**. If you don't see it, pick any template with **2D** in its name.
