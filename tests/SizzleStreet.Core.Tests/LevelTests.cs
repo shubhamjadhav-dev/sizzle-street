@@ -121,6 +121,14 @@ namespace SizzleStreet.Core.Tests
             Assert.That(level.Stars, Is.EqualTo(1));
         }
 
+        [Test]
+        public void TimeRunsOut_AfterManySmallTicks_LevelEnds()
+        {
+            var level = NewLevel(goal: 10, time: 1);
+            for (var i = 0; i < 10; i++) level.Tick(0.1);
+            Assert.That(level.Status, Is.EqualTo(LevelStatus.Lost));
+        }
+
         [TestCase(15, 2)]
         [TestCase(20, 3)]
         [TestCase(14, 1)]

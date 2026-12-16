@@ -50,10 +50,11 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void Tick_ManySmallSteps_BehavesLikeOneBigStep()
         {
-            // 30 ticks of 0.1s must equal 3s, even though 0.1 is not exact in binary floating point.
-            var station = NewGrill();
+            // 10 ticks of 0.1s sum to 0.9999999999999999 in double, not 1.0.
+            // (30 ticks happen to round up to >= 3.0, so they would NOT catch a missing tolerance.)
+            var station = new CookingStation("grill", cookSeconds: 1, burnAfterSeconds: 2);
             station.Start("patty");
-            for (var i = 0; i < 30; i++) station.Tick(0.1);
+            for (var i = 0; i < 10; i++) station.Tick(0.1);
             Assert.That(station.State, Is.EqualTo(StationState.Ready));
         }
 

@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+
+namespace SizzleStreet.Core
+{
+    public sealed class UpgradeShop
+    {
+        private readonly Dictionary<string, UpgradeDefinition> _definitions = new Dictionary<string, UpgradeDefinition>(StringComparer.Ordinal);
+        private readonly Dictionary<string, int> _levels = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        public UpgradeShop(IEnumerable<UpgradeDefinition> definitions)
+        {
+            if (definitions is null) throw new ArgumentNullException(nameof(definitions));
+            foreach (var d in definitions)
+            {
+                if (d is null) throw new ArgumentException("Definitions must not contain null.", nameof(definitions));
+                if (_definitions.ContainsKey(d.Id)) throw new ArgumentException($"Duplicate upgrade id '{d.Id}'.", nameof(definitions));
+                _definitions.Add(d.Id, d);
+                _levels.Add(d.Id, 0);
+            }
+        }
+
+        public static UpgradeShop CreateDefault() => new UpgradeShop(new[]
+        {
+            new UpgradeDefinition(UpgradeIds.FasterStove, new[] { 50, 120, 250 }),
+            new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200 }),
+        });
+
+        /// <summary>+25% cook speed per Faster Stove level.</summary>
+        public double CookSpeedMultiplier => 1.0 + 0.25 * GetLevel(UpgradeIds.FasterStove);
+
+        /// <summary>+20% customer patience per Comfy Chairs level.</summary>
+        public double PatienceMultiplier => 1.0 + 0.2 * GetLevel(UpgradeIds.ComfyChairs);
+
+        public int GetLevel(string upgradeId) => upgradeId != null && _levels.TryGetValue(upgradeId, out var level) ? level : 0;
+
+        public PurchaseResult Purchase(string upgradeId, Wallet wallet)
+        {
+            if (wallet is null) throw new ArgumentNullException(nameof(wallet));
+            if (upgradeId is null || !_definitions.TryGetValue(upgradeId, out var definition))
+                return PurchaseResult.Fail(PurchaseError.UnknownUpgrade);
+
+            var current = _levels[upgradeId];
+            if (current >= definition.MaxLevel) return PurchaseResult.Fail(PurchaseError.MaxLevelReached);
+            if (!wallet.TrySpend(definition.CostPerLevel[current])) return PurchaseResult.Fail(PurchaseError.InsufficientCoins);
+
+            _levels[upgradeId] = current + 1;
+            return PurchaseResult.Ok(current + 1);
+        }
+    }
+}
