@@ -1,0 +1,16 @@
+{
+    "name": "SizzleStreet.Prototype",
+    "rootNamespace": "SizzleStreet.Prototype",
+    "references": [
+        "SizzleStreet.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

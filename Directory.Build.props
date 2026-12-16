@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Put bin/obj under ./artifacts so Unity never sees build output inside the src/ package folder -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+  </PropertyGroup>
+</Project>

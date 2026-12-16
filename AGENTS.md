@@ -8,7 +8,10 @@ Read `CONSTITUTION.md` first, then `RULES.md`. This file says *how to work*; tho
 | Path | What it is |
 |---|---|
 | `src/SizzleStreet.Core/` | Pure C# game rules (netstandard2.1, no UnityEngine) |
+| `src/SizzleStreet.Prototype/` | Unity-only grey-box prototype (IMGUI); compiled by Unity, not by `dotnet` |
+| `src/package.json` | Makes `src/` a local Unity package |
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the core (net8.0) |
+| `unity/` | Unity project. Commit `.meta` files; never commit `Library/`, `Temp/`, `Logs/` |
 | `.github/workflows/tests.yml` | CI: runs the tests on every pull request |
 | `PRD.md` | Problem, users, features, use cases |
 | `DECISIONS.md` | Options considered and choices made |

@@ -60,6 +60,19 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
+        public void GetNextCost_ReturnsCostOfNextLevel_OrNullWhenMaxedOrUnknown()
+        {
+            var shop = new UpgradeShop(new[] { new UpgradeDefinition("pan", new[] { 5, 9 }) });
+            var wallet = new Wallet(100);
+            Assert.That(shop.GetNextCost("pan"), Is.EqualTo(5));
+            shop.Purchase("pan", wallet);
+            Assert.That(shop.GetNextCost("pan"), Is.EqualTo(9));
+            shop.Purchase("pan", wallet);
+            Assert.That(shop.GetNextCost("pan"), Is.Null);
+            Assert.That(shop.GetNextCost("rocket-oven"), Is.Null);
+        }
+
+        [Test]
         public void Wallet_AddNegative_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet().Add(-1));

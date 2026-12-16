@@ -3,14 +3,21 @@
 An original time-management cooking game for Android and iOS, built with **Unity + C#**.
 Cook ingredients before they burn, serve customers before they lose patience, earn coins, and upgrade your kitchen.
 
-> Status: game rules (`SizzleStreet.Core`) are done and tested. The Unity project (scenes, art, input) is next.
+> Status: game rules (`SizzleStreet.Core`) are done and tested, and a **grey-box playable prototype** for Unity is written (compile-checked, not yet run in the Unity Editor).
+> Real art, UI, saving and monetisation are next.
+>
+> **New to Unity? Start with [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md).**
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
+| `src/package.json` | Makes `src/` a local Unity package ("Install package from disk") |
 | `src/SizzleStreet.Core/` | Engine-free game rules (netstandard2.1, C# 9 — works in Unity 2021.3+) |
-| `tests/SizzleStreet.Core.Tests/` | NUnit tests (41 tests, written first) |
+| `src/SizzleStreet.Prototype/` | Grey-box playable prototype for Unity (creates itself when you press Play) |
+| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (42 tests, written first) |
+| `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
+| `unity/` | The Unity project (created by following the guide) |
 | `PRD.md` | Problem, users, features, use cases with error flows |
 | `CONSTITUTION.md`, `AGENTS.md`, `RULES.md`, `CLAUDE.md` | Principles and rules for humans and AI agents |
 | `DECISIONS.md` | Options considered and what was chosen |
@@ -28,14 +35,10 @@ dotnet test --configuration Release
 
 ## Using the core in Unity
 
-Build the library and copy the DLL into the Unity project:
+`src/` is a local Unity package. In Unity: **Window → Package Manager → + → Install package from disk → `src/package.json`**.
+Unity then compiles the same source files the tests use (see `DECISIONS.md` D-005). Full walkthrough: `docs/UNITY_GUIDE.md`.
 
-```bash
-dotnet build src/SizzleStreet.Core -c Release
-cp src/SizzleStreet.Core/bin/Release/netstandard2.1/SizzleStreet.Core.dll <UnityProject>/Assets/Plugins/
-```
-
-A MonoBehaviour then drives it, e.g. `station.Tick(Time.deltaTime)` in `Update()`, and reads `station.State` to pick a sprite.
+Unity scripts drive the rules, e.g. `station.Tick(Time.deltaTime)` in `Update()`, and read `station.State` to pick what to draw.
 
 ## Deployment plan (blue-green)
 

@@ -58,3 +58,30 @@ and the app will use staged rollouts. The plan is in `README.md`.
 | C. Return `bool` | Smallest | Loses the reason; UI can't explain the failure (breaks Constitution Art. 1) |
 
 **Chosen: B.**
+
+---
+
+## D-005 — How Unity gets the game rules
+
+| Option | Pros | Cons |
+|---|---|---|
+| A. Copy the built `SizzleStreet.Core.dll` into `Assets/Plugins` | Simple to understand | Needs a manual build + copy after every change; easy to forget and run stale rules |
+| **B. `src/` is a local Unity package (`src/package.json`); each folder has an `.asmdef`** | Unity compiles the same source files the tests use; no copy step; one-time "Install package from disk" | `dotnet` build output must stay out of `src/` (solved with `UseArtifactsOutput` in `Directory.Build.props`); Unity writes `.meta` files into `src/` that must be committed |
+| C. Move the core into `unity/Assets/` | No package concept to learn | Mixes engine and rules; `dotnet test` would need to reach into the Unity folder |
+
+**Chosen: B.** `SizzleStreet.Core.asmdef` sets `noEngineReferences: true`, so Unity itself enforces Constitution Art. 2.
+
+---
+
+## D-006 — First playable UI
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Grey-box prototype drawn with IMGUI (`OnGUI`) that creates itself on Play** | No scenes, prefabs or art to set up, which matters for a first-time Unity user; one file; easy to delete later | Looks basic; IMGUI isn't meant for shipped game UI |
+| B. Real UI with Unity UI (uGUI) or UI Toolkit, scenes and prefabs | What the shipped game will use | Lots of Editor clicking to set up; hard to do correctly without seeing the Editor |
+| C. Hand-written Unity scene/prefab YAML committed to git | Fully reproducible | Fragile, very hard to review, breaks across Unity versions |
+
+**Chosen: A, for now.** It proves the rules are fun before we spend money on art. It will be replaced by B.
+
+**Honest limits:** the prototype lives in `src/SizzleStreet.Prototype` and is compiled only by Unity, so it is **not covered by CI**.
+The AI compile-checked it against Unity 2021.3 reference assemblies (warnings as errors) but could not run it in the Unity Editor.

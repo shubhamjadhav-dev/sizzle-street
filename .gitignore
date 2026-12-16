@@ -21,3 +21,9 @@ TestResults/
 .DS_Store
 .vs/
 .idea/
+
+# .NET build output (see Directory.Build.props)
+artifacts/
+# Files Unity generates for IDEs inside the Unity project
+unity/*.csproj
+unity/*.sln
