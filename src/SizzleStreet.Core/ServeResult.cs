@@ -1,3 +1,4 @@
+#nullable enable
 namespace SizzleStreet.Core
 {
     public enum ServeError { None, LevelOver, UnknownCustomer, CustomerGone, AlreadyServed, WrongDish }

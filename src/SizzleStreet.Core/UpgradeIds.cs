@@ -1,3 +1,4 @@
+#nullable enable
 namespace SizzleStreet.Core
 {
     public static class UpgradeIds

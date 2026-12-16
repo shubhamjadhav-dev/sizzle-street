@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -33,6 +34,14 @@ namespace SizzleStreet.Core
         public double PatienceMultiplier => 1.0 + 0.2 * GetLevel(UpgradeIds.ComfyChairs);
 
         public int GetLevel(string upgradeId) => upgradeId != null && _levels.TryGetValue(upgradeId, out var level) ? level : 0;
+
+        /// <summary>Cost of the next level, or null if the upgrade is unknown or already at max level.</summary>
+        public int? GetNextCost(string upgradeId)
+        {
+            if (upgradeId is null || !_definitions.TryGetValue(upgradeId, out var definition)) return null;
+            var current = _levels[upgradeId];
+            return current < definition.MaxLevel ? definition.CostPerLevel[current] : (int?)null;
+        }
 
         public PurchaseResult Purchase(string upgradeId, Wallet wallet)
         {

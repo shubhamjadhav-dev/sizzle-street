@@ -1,3 +1,4 @@
+#nullable enable
 namespace SizzleStreet.Core
 {
     public enum PurchaseError { None, UnknownUpgrade, MaxLevelReached, InsufficientCoins }
