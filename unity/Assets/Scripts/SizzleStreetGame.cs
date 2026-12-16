@@ -16,19 +16,8 @@ namespace SizzleStreet.Game
     {
         private const int SeatCount = 3;
 
-        private static readonly Recipe[] Menu =
-        {
-            new Recipe("burger", "Burger", new[] { "bun", "patty" }, price: 10),
-            new Recipe("hotdog", "Hot Dog", new[] { "bun", "sausage" }, price: 8),
-            new Recipe("fries", "Fries", new[] { "fries" }, price: 5),
-            new Recipe("burger-meal", "Burger Meal", new[] { "bun", "patty", "fries" }, price: 16),
-        };
-
         private enum Phase { Shop, Playing, Results }
 
-        private readonly Wallet _wallet = new Wallet();
-        private readonly UpgradeShop _shop = UpgradeShop.CreateDefault();
-        private readonly System.Random _random = new System.Random();
         private readonly Customer?[] _seats = new Customer?[SeatCount];
         private readonly int[] _looks = new int[SeatCount];
         private readonly Plate _plate = new Plate();
@@ -36,11 +25,12 @@ namespace SizzleStreet.Game
         private Phase _phase = Phase.Shop;
         private Level? _level;
         private CookingStation[] _stations = Array.Empty<CookingStation>();
-        private int _levelNumber = 1;
         private int _customerCount;
-        private double _nextCustomerIn;
         private float _messageTimer;
 
+        private SaveStore _store = null!;
+        private PlayerProgress _progress = null!;
+        private CustomerArrivals _arrivals = null!;
         private ShopScreen _shopScreen = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
@@ -55,8 +45,27 @@ namespace SizzleStreet.Game
         {
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             Application.targetFrameRate = 60;
+            _store = new SaveStore(Application.persistentDataPath);
+            var loaded = _store.Load();
+            _progress = loaded.Progress;
             BuildScreens();
             GoTo(Phase.Shop);
+            TellAboutLoading(loaded.Outcome);
+        }
+
+        private void TellAboutLoading(LoadOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case LoadOutcome.RestoredFromBackup: Flash("Your last save was damaged, so we used the one before it.", 6); break;
+                case LoadOutcome.StartedOver: Flash("Sorry, your save was damaged and could not be opened. Starting from level 1.", 8); break;
+                case LoadOutcome.NewerVersion: Flash("Your save is from a newer version. Please update the game to continue it.", 8); break;
+            }
+        }
+
+        private void Save()
+        {
+            if (!_store.Save(_progress)) Flash("Your progress could not be saved.", 4);
         }
 
         private void BuildScreens()
@@ -91,7 +100,7 @@ namespace SizzleStreet.Game
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
             _shopScreen = new ShopScreen(ui, safe, Buy, StartLevel);
-            _kitchen = new KitchenScreen(ui, safe, Menu, Serve, TapStation, TapPantry, _plate.Clear);
+            _kitchen = new KitchenScreen(ui, safe, LevelRules.Menu, Serve, TapStation, TapPantry, _plate.Clear);
             _results = new ResultsScreen(ui, safe, () => GoTo(Phase.Shop));
 
             var message = ui.Picture(safe, "panel_dark", 0, -300, 1000, 92);
@@ -108,7 +117,7 @@ namespace SizzleStreet.Game
             _results.SetVisible(phase == Phase.Results);
             _awning.SetActive(phase == Phase.Playing);
             _messageTimer = 0;
-            if (phase == Phase.Shop) _shopScreen.Show(_shop, _wallet, _levelNumber);
+            if (phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
             if (phase == Phase.Results && _level != null) _results.Show(_level);
         }
 
@@ -129,47 +138,31 @@ namespace SizzleStreet.Game
                 Flash("A customer got tired of waiting and left. Combo lost!");
             }
 
-            _nextCustomerIn -= dt;
-            if (_nextCustomerIn <= 0)
+            var seat = Array.IndexOf(_seats, null);
+            var customer = _arrivals.Tick(dt, hasFreeSeat: seat >= 0);
+            if (customer != null)
             {
-                SpawnCustomer();
-                _nextCustomerIn = 5 + _random.NextDouble() * 4;
+                _looks[seat] = _customerCount++;
+                _seats[seat] = _level.AddCustomer(customer);
             }
 
-            _kitchen.Show(_level, _levelNumber, _seats, _looks, _stations, _plate, dt);
+            _kitchen.Show(_level, _progress.LevelNumber, _seats, _looks, _stations, _plate, dt);
 
             if (_level.Status == LevelStatus.InProgress) return;
-            _wallet.Add(_level.EarnedCoins);
-            if (_level.Status == LevelStatus.Won) _levelNumber++;
+            _progress.FinishLevel(_level);
             GoTo(Phase.Results);
+            Save();
         }
 
         private void StartLevel()
         {
-            var goal = 40 + 15 * (_levelNumber - 1);
-            _level = new Level(new LevelConfig(timeLimitSeconds: 90, goalCoins: goal));
-            var speed = _shop.CookSpeedMultiplier;
-            _stations = new[]
-            {
-                new CookingStation("grill-1", cookSeconds: 3, burnAfterSeconds: 4) { SpeedMultiplier = speed },
-                new CookingStation("grill-2", cookSeconds: 3, burnAfterSeconds: 4) { SpeedMultiplier = speed },
-                new CookingStation("fryer", cookSeconds: 4, burnAfterSeconds: 5) { SpeedMultiplier = speed },
-            };
+            _level = LevelRules.CreateLevel(_progress.LevelNumber);
+            _stations = LevelRules.CreateStations(_progress.Shop.CookSpeedMultiplier);
+            _arrivals = new CustomerArrivals(LevelRules.Menu, Environment.TickCount, _progress.Shop.PatienceMultiplier);
             Array.Clear(_seats, 0, _seats.Length);
             _plate.Clear();
-            _nextCustomerIn = 1;
             GoTo(Phase.Playing);
             Flash("Customers are coming!");
-        }
-
-        private void SpawnCustomer()
-        {
-            if (_level == null) return;
-            var seat = Array.IndexOf(_seats, null);
-            if (seat < 0) return;
-            var recipe = Menu[_random.Next(Menu.Length)];
-            _looks[seat] = _customerCount++;
-            _seats[seat] = _level.AddCustomer(new Customer("c" + _customerCount, recipe, 25 * _shop.PatienceMultiplier));
         }
 
         private void TapPantry(string item)
@@ -232,15 +225,16 @@ namespace SizzleStreet.Game
 
         private void Buy(string upgradeId)
         {
-            var result = _shop.Purchase(upgradeId, _wallet);
+            var result = _progress.Shop.Purchase(upgradeId, _progress.Wallet);
             Flash(result.Success ? "Upgraded!" : result.Error == PurchaseError.InsufficientCoins ? "Not enough coins yet. Play a level to earn more." : "Already at the top level.");
-            _shopScreen.Show(_shop, _wallet, _levelNumber);
+            _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
+            if (result.Success) Save();
         }
 
-        private void Flash(string text)
+        private void Flash(string text, float seconds = 2.5f)
         {
             _message.text = text;
-            _messageTimer = 2.5f;
+            _messageTimer = seconds;
         }
     }
 }

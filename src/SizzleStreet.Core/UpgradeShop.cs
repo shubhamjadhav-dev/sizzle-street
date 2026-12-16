@@ -8,6 +8,7 @@ namespace SizzleStreet.Core
     {
         private readonly Dictionary<string, UpgradeDefinition> _definitions = new Dictionary<string, UpgradeDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _levels = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly List<UpgradeDefinition> _order = new List<UpgradeDefinition>();
 
         public UpgradeShop(IEnumerable<UpgradeDefinition> definitions)
         {
@@ -18,14 +19,31 @@ namespace SizzleStreet.Core
                 if (_definitions.ContainsKey(d.Id)) throw new ArgumentException($"Duplicate upgrade id '{d.Id}'.", nameof(definitions));
                 _definitions.Add(d.Id, d);
                 _levels.Add(d.Id, 0);
+                _order.Add(d);
             }
         }
 
-        public static UpgradeShop CreateDefault() => new UpgradeShop(new[]
+        public static UpgradeShop CreateDefault() => CreateDefault(new Dictionary<string, int>());
+
+        /// <summary>The shop as a returning player left it. Upgrades that no longer exist are ignored; levels above the maximum are limited to it.</summary>
+        public static UpgradeShop CreateDefault(IReadOnlyDictionary<string, int> levels)
         {
-            new UpgradeDefinition(UpgradeIds.FasterStove, new[] { 50, 120, 250 }),
-            new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200 }),
-        });
+            if (levels is null) throw new ArgumentNullException(nameof(levels));
+            var shop = new UpgradeShop(new[]
+            {
+                new UpgradeDefinition(UpgradeIds.FasterStove, new[] { 50, 120, 250 }),
+                new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200 }),
+            });
+            foreach (var pair in levels)
+            {
+                if (pair.Value < 0) throw new ArgumentOutOfRangeException(nameof(levels), pair.Value, "Upgrade levels cannot be negative.");
+                if (shop._definitions.TryGetValue(pair.Key, out var definition)) shop._levels[pair.Key] = Math.Min(pair.Value, definition.MaxLevel);
+            }
+            return shop;
+        }
+
+        /// <summary>Every upgrade on sale, in shop order.</summary>
+        public IEnumerable<string> Ids { get { foreach (var d in _order) yield return d.Id; } }
 
         /// <summary>+25% cook speed per Faster Stove level.</summary>
         public double CookSpeedMultiplier => 1.0 + 0.25 * GetLevel(UpgradeIds.FasterStove);

@@ -3,7 +3,7 @@
 This guide takes you from "never opened Unity" to **playing Sizzle Street on your computer** (and then on your Android phone).
 It takes about 1–2 hours, mostly waiting for downloads. You don't need to write any code.
 
-> **What you'll see:** the real game with its own art: a street kitchen, customers, coins, stars and upgrades. No sound or saving yet.
+> **What you'll see:** the real game with its own art: a street kitchen, customers, coins, stars and upgrades. No sound yet.
 
 ---
 
@@ -133,7 +133,7 @@ path, so it works on any computer).
 ## What comes next (in order)
 
 1. ~~**Real UI and art**~~ (done)
-2. **Saving progress:** keep coins and upgrades between sessions.
+2. ~~**Saving progress**~~ (done: coins, upgrades and your next level are kept when you close the game)
 3. **Sound and juice:** sizzle sounds, coin pops, animations.
 4. **Money:** in-app purchases and ads, as decided in `DECISIONS.md` D-008.
 5. **Store accounts:** Google Play Console ($25 one-time), Apple Developer Program ($99/year), privacy policy.

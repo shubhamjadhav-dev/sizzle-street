@@ -141,5 +141,20 @@ The font is Lilita One (SIL Open Font License, included next to the font file), 
 
 **Chosen: A.** The scripts are in `unity/Assets/Scripts/`.
 
-**Known gap:** level goals, the menu and customer arrivals are still in `SizzleStreetGame.cs`, carried over from the prototype.
-Constitution Art. 2 says game rules belong in `SizzleStreet.Core` with tests (and a seeded random, Art. 5). Move them before adding more levels.
+**Gap closed by D-011:** level goals, the menu and customer arrivals moved to `SizzleStreet.Core` with tests and a seeded random.
+
+---
+
+## D-011 — Saving progress
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Own small text file, with rules in the core; a checksum and a backup copy** | Damage is noticed and the previous save is used; fully tested without Unity | A little code of our own |
+| B. Unity `PlayerPrefs` | Built in, very little code | Meant for settings; no backup and no way to notice damage |
+| C. Cloud save | Survives a lost or new phone | Needs accounts and a backend, which the MVP excludes (PRD §4) |
+
+**Chosen: A.** `SaveFile` (core) decides what a valid save is; `SaveStore` (Unity) only reads and writes the files.
+Saved after every finished level and every purchase. A save from a newer version is never overwritten.
+
+**Limits:** deleting the app or changing phone loses progress. The checksum detects damage, not cheating, so
+paid items (D-008) must be restored from the store, never trusted from this file.

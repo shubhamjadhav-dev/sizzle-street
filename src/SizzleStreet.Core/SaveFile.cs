@@ -1,0 +1,103 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace SizzleStreet.Core
+{
+    /// <summary>
+    /// Turns progress into text and back. The last line is a checksum, so a file that was cut off or changed is noticed.
+    /// The checksum detects damage; it does not stop a determined cheater.
+    /// </summary>
+    public static class SaveFile
+    {
+        private const int Version = 1;
+        private const string UpgradePrefix = "upgrade.";
+        private const string ChecksumPrefix = "checksum=";
+
+        public static string Write(PlayerProgress progress)
+        {
+            if (progress is null) throw new ArgumentNullException(nameof(progress));
+            var body = new StringBuilder();
+            AppendLine(body, "version", Version);
+            AppendLine(body, "level", progress.LevelNumber);
+            AppendLine(body, "coins", progress.Wallet.Coins);
+            foreach (var id in progress.Shop.Ids) AppendLine(body, UpgradePrefix + id, progress.Shop.GetLevel(id));
+            return Seal(body.ToString());
+        }
+
+        /// <summary>Adds the checksum line to a save body.</summary>
+        public static string Seal(string body)
+        {
+            if (body is null) throw new ArgumentNullException(nameof(body));
+            return body + ChecksumPrefix + Checksum(body) + "\n";
+        }
+
+        /// <summary>Picks the best of the save and its backup. Pass null for a file that does not exist.</summary>
+        public static LoadResult Load(string? main, string? backup)
+        {
+            if (main is null && backup is null) return new LoadResult(LoadOutcome.NewGame, new PlayerProgress());
+
+            if (IsNewer(main)) return new LoadResult(LoadOutcome.NewerVersion, new PlayerProgress());
+            var progress = TryRead(main);
+            if (progress != null) return new LoadResult(LoadOutcome.Loaded, progress);
+
+            if (IsNewer(backup)) return new LoadResult(LoadOutcome.NewerVersion, new PlayerProgress());
+            progress = TryRead(backup);
+            return progress != null
+                ? new LoadResult(LoadOutcome.RestoredFromBackup, progress)
+                : new LoadResult(LoadOutcome.StartedOver, new PlayerProgress());
+        }
+
+        /// <summary>Checked before the checksum, because a newer version may calculate it differently.</summary>
+        private static bool IsNewer(string? text)
+        {
+            if (text is null || !text.StartsWith("version=", StringComparison.Ordinal)) return false;
+            var firstLine = text.Split('\n')[0].TrimEnd('\r');
+            return TryNumber(firstLine.Substring("version=".Length), out var version) && version > Version;
+        }
+
+        private static PlayerProgress? TryRead(string? text)
+        {
+            if (text is null) return null;
+            text = text.Replace("\r\n", "\n");
+            var split = text.LastIndexOf("\n" + ChecksumPrefix, StringComparison.Ordinal);
+            if (split < 0) return null;
+            var body = text.Substring(0, split + 1);
+            if (text.Substring(split + 1).TrimEnd('\n') != ChecksumPrefix + Checksum(body)) return null;
+
+            var values = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var line in body.TrimEnd('\n').Split('\n'))
+            {
+                var equals = line.IndexOf('=');
+                if (equals <= 0 || !TryNumber(line.Substring(equals + 1), out var value)) return null;
+                if (!values.TryAdd(line.Substring(0, equals), value)) return null;
+            }
+
+            if (!values.TryGetValue("version", out var version) || version != Version) return null;
+            if (!values.TryGetValue("level", out var level) || level < 1) return null;
+            if (!values.TryGetValue("coins", out var coins)) return null;
+
+            var upgrades = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var pair in values)
+                if (pair.Key.StartsWith(UpgradePrefix, StringComparison.Ordinal)) upgrades.Add(pair.Key.Substring(UpgradePrefix.Length), pair.Value);
+            return new PlayerProgress(level, coins, upgrades);
+        }
+
+        /// <summary>Whole numbers from 0 up, written the same way whatever language the phone uses.</summary>
+        private static bool TryNumber(string text, out int value) =>
+            int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+
+        private static void AppendLine(StringBuilder body, string key, int value) =>
+            body.Append(key).Append('=').Append(value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+
+        /// <summary>FNV-1a, 32 bit.</summary>
+        private static string Checksum(string text)
+        {
+            var hash = 2166136261u;
+            foreach (var b in Encoding.UTF8.GetBytes(text)) hash = unchecked((hash ^ b) * 16777619u);
+            return hash.ToString("x8", CultureInfo.InvariantCulture);
+        }
+    }
+}
