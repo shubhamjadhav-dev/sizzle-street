@@ -35,6 +35,12 @@ namespace SizzleStreet.Game
         private PlayerProgress _progress = null!;
         private CustomerArrivals _arrivals = null!;
         private Sounds _sounds = null!;
+#if ADS_AND_SHOP
+        private Ads _ads = null!;
+        private Purchases _purchases = null!;
+        private CoinShopScreen _coinShop = null!;
+        private AskPanel _ask = null!;
+#endif
         private TutorialView _tutorialView = null!;
         private ShopScreen _shopScreen = null!;
         private KitchenScreen _kitchen = null!;
@@ -56,6 +62,12 @@ namespace SizzleStreet.Game
             BuildScreens();
             GoTo(Phase.Shop);
             TellAboutLoading(loaded.Outcome);
+#if ADS_AND_SHOP
+            _ads = new Ads();
+            _purchases = new Purchases(DeliverPurchase, text => Flash(text, 5), ShowCoins);
+            // If nothing can be saved (the save is from a newer version), nothing may be sold either.
+            if (_store.CanSave) _purchases.Connect();
+#endif
         }
 
         private void TellAboutLoading(LoadOutcome outcome)
@@ -68,9 +80,11 @@ namespace SizzleStreet.Game
             }
         }
 
-        private void Save()
+        private bool Save()
         {
-            if (!_store.Save(_progress)) Flash("Your progress could not be saved.", 4);
+            if (_store.Save(_progress)) return true;
+            Flash("Your progress could not be saved.", 4);
+            return false;
         }
 
         private void BuildScreens()
@@ -104,11 +118,15 @@ namespace SizzleStreet.Game
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, Play, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic);
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnCoins);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
             _kitchen = new KitchenScreen(ui, safe, _counter.Trays, ServeCustomer, TapStation, TapPantry, TapTray);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
-            _results = new ResultsScreen(ui, safe, Continue);
+            _results = new ResultsScreen(ui, safe, Continue, OnDouble);
+#if ADS_AND_SHOP
+            _coinShop = new CoinShopScreen(ui, safe, GetFreeCoins, pack => _purchases.Buy(pack), AskAboutAds, CloseCoinShop);
+            _ask = new AskPanel(ui, safe);
+#endif
 
             var message = ui.Picture(safe, "panel_dark", 0, -300, 1000, 92);
             _messageRoot = message.gameObject;
@@ -130,11 +148,14 @@ namespace SizzleStreet.Game
             // In the kitchen, messages sit between the customers and the food so they cover neither.
             ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : -300);
             if (phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
-            if (phase == Phase.Results && _level != null) _results.Show(_level);
+            if (phase == Phase.Results && _level != null) _results.Show(_level, OnDouble == null ? 0 : _progress.DoubleReward);
         }
 
         private void Update()
         {
+#if ADS_AND_SHOP
+            _ads.Tick();
+#endif
             _messageTimer -= Time.deltaTime;
             _messageRoot.SetActive(_messageTimer > 0);
             var dt = Time.deltaTime;
@@ -255,6 +276,9 @@ namespace SizzleStreet.Game
             Array.Clear(_seats, 0, _seats.Length);
             _counter = LevelRules.CreateCounter();
             GoTo(Phase.Playing);
+#if ADS_AND_SHOP
+            _ads.Prepare();
+#endif
             Flash("Customers are coming!");
         }
 
@@ -386,6 +410,103 @@ namespace SizzleStreet.Game
             "hotdog" => "A hot dog needs a sausage and a roll.",
             _ => "Fry a potato to fill this stand.",
         };
+
+        // Ads and the coin shop are switched off for now (D-015). Without these two, their buttons are not shown.
+#if ADS_AND_SHOP
+        private Action? OnCoins => OpenCoinShop;
+        private Action? OnDouble => DoubleCoins;
+
+        private void OpenCoinShop()
+        {
+            _sounds.Play("tap");
+            if (_store.CanSave) _purchases.Connect();
+            _coinShop.SetVisible(true);
+            ShowCoins();
+        }
+
+        private void CloseCoinShop()
+        {
+            _sounds.Play("tap");
+            _coinShop.SetVisible(false);
+        }
+
+        private void ShowCoins()
+        {
+            if (_phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
+            if (_coinShop.Visible) _coinShop.Show(_progress.Wallet, _purchases);
+        }
+
+        /// <summary>Returns true once the purchase is paid out and safely on the device.</summary>
+        private bool DeliverPurchase(string productId, string transactionId)
+        {
+            var outcome = _progress.Deliver(productId, transactionId);
+            if (outcome == DeliveryOutcome.UnknownProduct) return false;
+            // Saved twice, so that the backup copy has the paid coins too.
+            if (!Save() || !Save()) return false;
+            if (outcome == DeliveryOutcome.Delivered)
+            {
+                _sounds.Play("buy");
+                Flash("Thank you! Your coins were added.", 4);
+            }
+            ShowCoins();
+            return true;
+        }
+
+        private void DoubleCoins() => WatchAd(() =>
+        {
+            var added = _progress.ClaimDouble();
+            _results.ShowDoubled(added);
+            return added;
+        });
+
+        private void GetFreeCoins() => WatchAd(_progress.ClaimFreeCoins);
+
+        private void WatchAd(Func<int> reward)
+        {
+            if (_ads.Busy) return;
+            _sounds.Play("tap");
+            if (!_ads.Agreed)
+            {
+                AskAboutAds(() => WatchAd(reward));
+                return;
+            }
+            _ask.Wait("One moment", "Your ad is loading...");
+            _ads.Show(outcome =>
+            {
+                _ask.Hide();
+                switch (outcome)
+                {
+                    case AdOutcome.Earned:
+                        var added = reward();
+                        Save();
+                        ShowCoins();
+                        _sounds.Play("coins");
+                        Flash("+" + added + " coins!", 3);
+                        break;
+                    case AdOutcome.ClosedEarly: Flash("The ad was closed early, so there is no reward. You can try again.", 5); break;
+                    default: Flash("No ad is available right now. Please try again later.", 5); break;
+                }
+            });
+        }
+
+        private void AskAboutAds() => AskAboutAds(_ads.ShowPrivacyOptions);
+
+        private void AskAboutAds(Action whenAgreed) => _ask.Ask("Ads for rewards",
+            "Ads only play when you ask for one. They come from Google AdMob, which uses data from this device, such as its advertising ID, to choose and count ads.\nYou can change this in the coin shop. The whole game works without ads.",
+            "Allow ads", () =>
+            {
+                _ads.SetAgreed(true);
+                whenAgreed();
+            },
+            "No ads", () =>
+            {
+                _sounds.Play("tap");
+                _ads.SetAgreed(false);
+            });
+#else
+        private Action? OnCoins => null;
+        private Action? OnDouble => null;
+#endif
 
         private void Buy(string upgradeId)
         {

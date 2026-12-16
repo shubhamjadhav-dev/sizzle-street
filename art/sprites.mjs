@@ -185,6 +185,17 @@ sprites.sound_off = symbol(speaker + crossed);
 sprites.music_on = symbol(notes);
 sprites.music_off = symbol(notes + crossed);
 
+sprites.plus = symbol('<path d="M64 28 L64 100 M28 64 L100 64" stroke="#3b1f1a" stroke-width="30"/><path d="M64 28 L64 100 M28 64 L100 64" stroke="#fff" stroke-width="17"/>');
+sprites.close = symbol('<path d="M36 36 L92 92 M92 36 L36 92" stroke="#3b1f1a" stroke-width="28"/><path d="M36 36 L92 92 M92 36 L36 92" stroke="#fff" stroke-width="15"/>');
+sprites.ad = svg(128, 100, ink('<rect x="8" y="8" width="112" height="84" rx="18" fill="#4f7bd0"/><path d="M50 30 L86 50 L50 70Z" fill="#fff"/>', 6));
+// Coin packs, named like the products in the app store.
+const coinAt = (x, y, s = 0.8) => at(x, y, s, `<g transform="translate(-64 -64)">${coinArt}</g>`);
+sprites.coins_small = svg(260, 220, shadow(130, 186, 90, 14) + coinAt(88, 136) + coinAt(172, 136) + coinAt(130, 92));
+sprites.coins_medium = svg(260, 220, shadow(130, 200, 100, 12) + coinAt(92, 60, 0.6) + coinAt(168, 60, 0.6) + coinAt(130, 46, 0.68) +
+  ink('<path d="M66 92 Q22 140 44 184 Q52 202 130 202 Q208 202 216 184 Q238 140 194 92Z" fill="#b9793f"/><path d="M58 72 Q130 98 202 72 L192 100 Q130 120 68 100Z" fill="#8a5527"/>') + coinAt(130, 152, 0.6));
+sprites.coins_large = svg(260, 220, shadow(130, 206, 112, 10) + ink('<path d="M26 92 Q28 18 130 18 Q232 18 234 92Z" fill="#b5632c"/><rect x="26" y="84" width="208" height="30" rx="6" fill="#5a2c14"/>') +
+  [52, 86, 120, 154, 188, 212].map((x, i) => coinAt(x - 2, 98 - (i % 2) * 12, 0.4)).join('') + ink('<rect x="22" y="110" width="216" height="94" rx="12" fill="#c9773a"/><rect x="22" y="140" width="216" height="16" fill="#ffc22e"/><rect x="108" y="112" width="44" height="56" rx="8" fill="#ffc22e"/>') + `<circle cx="130" cy="138" r="9" fill="${O}"/>`);
+
 // App icon. Android cuts the two layers into its own shape, so the burger stays inside the middle 60%.
 const rays = [...Array(12)].map((_, i) => `<path d="M216 216 L180 -160 L252 -160Z" fill="#ffd66b" fill-opacity=".55" transform="rotate(${i * 30} 216 216)"/>`).join('');
 const iconBack = `<rect width="432" height="432" fill="#ffb02e"/>${rays}`;

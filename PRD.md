@@ -28,16 +28,20 @@ progression comes from coins earned in play, and failure is always explained (bu
 4. **Levels with goals and stars** — each level has a time limit and a coin goal. Reaching the goal wins (1 star); 1.5× goal = 2 stars; 2× goal = 3 stars.
 5. **Kitchen upgrades** — spend coins between levels on upgrades (faster stove, comfier chairs = more patience). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
 
-### Planned after the MVP: earning money (D-008)
+### Earning money (D-008, D-015)
 
-Rewarded ads, a one-time "Remove Ads" purchase, coin packs and cosmetics. Every level stays winnable without paying (Constitution Art. 1).
-Use cases and error flows (payment cancelled, purchase already owned, ad not available) are written here before any of this is built.
+> Switched off for now: the current app has no ads and no purchases.
+
+- **Rewarded ads only.** An ad plays only after the player taps a button that says what they get. No banners, no pop-up ads.
+- **Coin packs**, bought with real money through the app store.
+
+Every level stays winnable without paying or watching (Constitution Art. 1). Cosmetics may follow later.
 
 ## 4. Non-goals for the MVP
 
 - No online multiplayer, accounts or cloud save (offline-first).
 - No energy/lives system.
-- No real-money purchases in the MVP itself; they come right after it (see D-008).
+- No banner ads, no ads between screens, no "Remove Ads" purchase (there is nothing to remove, see D-015).
 
 ## 5. Success metrics
 
@@ -136,3 +140,31 @@ Main flow:
 2. The choice is remembered the next time the game opens.
 
 **Error flow E1 — sound not available on the device:** the game stays fully playable; everything a sound tells is also visible on screen.
+
+### UC-8: Watch an ad for a reward
+**Actor:** Player · **Precondition:** a level has just ended with coins earned, or the coin shop is open.
+
+Main flow:
+1. The player taps "Double my coins" (after a level) or "Free coins" (coin shop). The button says what they get.
+2. The first time, the game says that ads come from Google AdMob and what that means for their data. Nothing is sent to the ad service before they agree.
+3. The ad plays. The reward is added when the ad says it was earned, and the game saves.
+
+Coins of one level can be doubled once.
+
+**Error flow E1 — no ad available (offline, none in stock):** the player is told; nothing is lost and the game goes on.
+**Error flow E2 — ad closed early:** no reward; the player is told why and may try again.
+**Error flow E3 — player does not agree:** no ad and no contact with the ad service; everything else works. They are asked again only if they tap an ad button again.
+
+### UC-9: Buy a coin pack
+**Actor:** Player · **Precondition:** the coin shop is open and the app store is reachable.
+
+Main flow:
+1. The shop shows each pack with its coins and the price from the app store, in the player's currency.
+2. The player taps a pack and pays in the store's own window.
+3. The coins are added and saved on the device. Only then is the store told that the purchase was delivered.
+
+**Error flow E1 — player cancels:** nothing is charged or added; no error message.
+**Error flow E2 — store not available or payment failed:** the player is told that nothing was added.
+**Error flow E3 — payment still being approved:** the player is told the coins arrive after approval; they are added when the store reports it.
+**Error flow E4 — game closed or crashed after paying:** the store reports the purchase again at the next start; the coins are added exactly once.
+**Error flow E5 — saving fails:** the store is not told that the purchase was delivered, so it is reported again later.

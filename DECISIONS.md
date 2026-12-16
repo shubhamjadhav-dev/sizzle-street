@@ -209,3 +209,29 @@ Now they start at 70, grow by 15 and stop at 190. `WinnableLevelsTests` plays le
 
 **Art:** the light and shade on every picture is added by one filter in `art/sprites.mjs` (see D-009).
 Other games in the genre are a reference for layout and quality only; all drawings are our own.
+
+---
+
+## D-015 — Rewarded ads and coin packs (written, switched off)
+
+**Status:** switched off by the project owner on 2026-12-17. The app contains no ad or payment library.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Rewarded ads only (Google AdMob) + coin packs (Unity IAP)** | Players only see ads they ask for; nothing interrupts play | Less ad income than with banners and pop-ups |
+| B. Also banners and ads between levels | More income per player | Annoys players; refused by the project owner |
+
+**Chosen: A.** "Remove Ads" from D-008 is dropped, because there are no ads to remove.
+
+- **Consent (Constitution Art. 6):** AdMob uses the advertising ID and other device data. It is not contacted before the player
+  agrees in the game; after that Google's own consent form is shown where the law requires it.
+- **Unity IAP stays on 5.3.1.** From 5.4 on it collects personal data.
+- **Paid coins are saved before the store is told "delivered"**, and every purchase is paid out once (`CoinPackTests`).
+
+**To switch it on again:**
+1. In `unity/Packages/manifest.json` add `"com.google.ads.mobile": "11.7.0"` and `"com.unity.purchasing": "5.3.1"`, and the
+   scoped registry `https://package.openupm.com` with the scope `com.google.ads`.
+2. In Unity: Edit > Project Settings > Player > Scripting Define Symbols, add `ADS_AND_SHOP`.
+3. Finish testing: the shop showed prices and opened the test store window; buying, cancelling and watching ads are not tested yet.
+4. Before publishing: put your own ids in `AdIds.cs`, create the products `coins_small`, `coins_medium` and `coins_large` in the
+   store, and publish a privacy policy.

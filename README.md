@@ -16,7 +16,7 @@ Cook ingredients before they burn, serve customers before they lose patience, ea
 | `src/SizzleStreet.Core/` | Engine-free game rules (netstandard2.1, C# 9 — works in Unity 2021.3+) |
 | `unity/Assets/Scripts/` | The screens you see: shop, kitchen and results |
 | `art/` | Artwork source; `node art/build.mjs` turns it into the PNGs the game uses |
-| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (127 tests, written first) |
+| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (141 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
 | `unity/` | The Unity project (Universal 2D template, Unity 6000.7.0f1) |
 | `PRD.md` | Problem, users, features, use cases with error flows |
