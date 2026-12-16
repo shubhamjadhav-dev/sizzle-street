@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SizzleStreet.Core
@@ -14,6 +15,7 @@ namespace SizzleStreet.Core
     {
         private const int Version = 1;
         private const string UpgradePrefix = "upgrade.";
+        private const string PurchasePrefix = "paid.";
         private const string ChecksumPrefix = "checksum=";
 
         public static string Write(PlayerProgress progress)
@@ -25,6 +27,7 @@ namespace SizzleStreet.Core
             AppendLine(body, "coins", progress.Wallet.Coins);
             AppendLine(body, "tutorial", progress.TutorialSeen ? 1 : 0);
             foreach (var id in progress.Shop.Ids) AppendLine(body, UpgradePrefix + id, progress.Shop.GetLevel(id));
+            for (var i = 0; i < progress.DeliveredPurchases.Count; i++) AppendLine(body, PurchasePrefix + progress.DeliveredPurchases[i], i);
             return Seal(body.ToString());
         }
 
@@ -85,7 +88,9 @@ namespace SizzleStreet.Core
                 if (pair.Key.StartsWith(UpgradePrefix, StringComparison.Ordinal)) upgrades.Add(pair.Key.Substring(UpgradePrefix.Length), pair.Value);
             // Saves from before the tutorial existed: only someone still on level 1 needs it.
             var tutorialSeen = values.TryGetValue("tutorial", out var seen) ? seen > 0 : level > 1;
-            return new PlayerProgress(level, coins, upgrades, tutorialSeen);
+            var purchases = values.Where(v => v.Key.StartsWith(PurchasePrefix, StringComparison.Ordinal))
+                .OrderBy(v => v.Value).Select(v => v.Key.Substring(PurchasePrefix.Length));
+            return new PlayerProgress(level, coins, upgrades, tutorialSeen, purchases);
         }
 
         /// <summary>Whole numbers from 0 up, written the same way whatever language the phone uses.</summary>
@@ -95,12 +100,6 @@ namespace SizzleStreet.Core
         private static void AppendLine(StringBuilder body, string key, int value) =>
             body.Append(key).Append('=').Append(value.ToString(CultureInfo.InvariantCulture)).Append('\n');
 
-        /// <summary>FNV-1a, 32 bit.</summary>
-        private static string Checksum(string text)
-        {
-            var hash = 2166136261u;
-            foreach (var b in Encoding.UTF8.GetBytes(text)) hash = unchecked((hash ^ b) * 16777619u);
-            return hash.ToString("x8", CultureInfo.InvariantCulture);
-        }
+        private static string Checksum(string text) => Fnv.Hash32(text).ToString("x8", CultureInfo.InvariantCulture);
     }
 }

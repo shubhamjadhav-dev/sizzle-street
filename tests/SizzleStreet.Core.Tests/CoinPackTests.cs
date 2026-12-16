@@ -80,6 +80,7 @@ namespace SizzleStreet.Core.Tests
             var progress = new PlayerProgress();
             for (var i = 0; i < 500; i++) progress.Deliver(CoinPack.All[0].Id, "GPA." + i);
             progress = Reopen(progress);
+            progress.Deliver(CoinPack.All[0].Id, "GPA.500"); // pushes out the oldest one, not the newest
             Assert.That(progress.Deliver(CoinPack.All[0].Id, "GPA.499"), Is.EqualTo(DeliveryOutcome.AlreadyDelivered));
             Assert.That(progress.Deliver(CoinPack.All[0].Id, "GPA.401"), Is.EqualTo(DeliveryOutcome.AlreadyDelivered));
             Assert.That(SaveFile.Write(progress).Length, Is.LessThan(5000));
