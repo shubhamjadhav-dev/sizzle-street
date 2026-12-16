@@ -158,3 +158,31 @@ Saved after every finished level and every purchase. A save from a newer version
 
 **Limits:** deleting the app or changing phone loses progress. The checksum detects damage, not cheating, so
 paid items (D-008) must be restored from the store, never trusted from this file.
+
+---
+
+## D-012 — Tutorial
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. A practice round with the real kitchen, one action at a time** | Players learn by doing; nothing burns and nobody leaves while they read | Needs its own small rules class |
+| B. Pages of pictures and text | Quick to make | Most players skip them |
+| C. Hints during level 1 | No separate screen | The clock runs while the player is still reading |
+
+**Chosen: A.** `Tutorial` (core, tested) decides which tap is right; `TutorialView` (Unity) draws the hand and the text.
+It can be skipped, repeated with the "?" button, and gives no coins. Players with a save from before this
+version see it only if they are still on level 1.
+
+---
+
+## D-013 — Sound
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Original sounds and music made by code in `audio/`** | Free, nobody else owns them, every change is reviewable | Simpler than recorded sound |
+| B. Free sound packs | More realistic | Every licence must be checked and credited; other games use the same files |
+| C. Buy sounds or hire a composer | Best quality | Costs money before the game earns any |
+
+**Chosen: A** for now; C can replace single files later, keeping the same names.
+The on/off choices are settings, not progress, so they are kept in Unity `PlayerPrefs` (see D-011, option B).
+A missing sound only logs a warning, and everything a sound tells is also shown on screen.

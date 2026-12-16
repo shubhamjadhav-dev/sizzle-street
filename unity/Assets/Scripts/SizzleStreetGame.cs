@@ -16,7 +16,7 @@ namespace SizzleStreet.Game
     {
         private const int SeatCount = 3;
 
-        private enum Phase { Shop, Playing, Results }
+        private enum Phase { Shop, Tutorial, Playing, Results }
 
         private readonly Customer?[] _seats = new Customer?[SeatCount];
         private readonly int[] _looks = new int[SeatCount];
@@ -27,10 +27,15 @@ namespace SizzleStreet.Game
         private CookingStation[] _stations = Array.Empty<CookingStation>();
         private int _customerCount;
         private float _messageTimer;
+        private Tutorial? _tutorial;
+        private bool _playAfterTutorial;
+        private float _tipsTimer;
 
         private SaveStore _store = null!;
         private PlayerProgress _progress = null!;
         private CustomerArrivals _arrivals = null!;
+        private Sounds _sounds = null!;
+        private TutorialView _tutorialView = null!;
         private ShopScreen _shopScreen = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
@@ -47,6 +52,7 @@ namespace SizzleStreet.Game
             _store = new SaveStore(Application.persistentDataPath);
             var loaded = _store.Load();
             _progress = loaded.Progress;
+            _sounds = new Sounds(gameObject);
             BuildScreens();
             GoTo(Phase.Shop);
             TellAboutLoading(loaded.Outcome);
@@ -98,9 +104,11 @@ namespace SizzleStreet.Game
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, StartLevel);
-            _kitchen = new KitchenScreen(ui, safe, LevelRules.Menu, Serve, TapStation, TapPantry, _plate.Clear);
-            _results = new ResultsScreen(ui, safe, () => GoTo(Phase.Shop));
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic);
+            _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
+            _kitchen = new KitchenScreen(ui, safe, LevelRules.Menu, Serve, TapStation, TapPantry, ClearPlate);
+            _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
+            _results = new ResultsScreen(ui, safe, Continue);
 
             var message = ui.Picture(safe, "panel_dark", 0, -300, 1000, 92);
             _messageRoot = message.gameObject;
@@ -112,9 +120,12 @@ namespace SizzleStreet.Game
         {
             _phase = phase;
             _shopScreen.SetVisible(phase == Phase.Shop);
-            _kitchen.SetVisible(phase == Phase.Playing);
+            var inKitchen = phase == Phase.Playing || phase == Phase.Tutorial;
+            _kitchen.SetVisible(inKitchen);
+            _tutorialView.SetVisible(phase == Phase.Tutorial);
             _results.SetVisible(phase == Phase.Results);
-            _awning.SetActive(phase == Phase.Playing);
+            _awning.SetActive(inKitchen);
+            if (!inKitchen) _sounds.StopCooking();
             _messageTimer = 0;
             if (phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
             if (phase == Phase.Results && _level != null) _results.Show(_level);
@@ -124,9 +135,10 @@ namespace SizzleStreet.Game
         {
             _messageTimer -= Time.deltaTime;
             _messageRoot.SetActive(_messageTimer > 0);
+            var dt = Time.deltaTime;
+            if (_phase == Phase.Tutorial) UpdateTutorial(dt);
             if (_phase != Phase.Playing || _level == null) return;
 
-            var dt = Time.deltaTime;
             _level.Tick(dt);
             foreach (var station in _stations) station.Tick(dt);
 
@@ -134,6 +146,7 @@ namespace SizzleStreet.Game
             {
                 if (_seats[i]?.HasLeft != true) continue;
                 _seats[i] = null;
+                _sounds.Play("leave");
                 Flash("A customer got tired of waiting and left. Combo lost!");
             }
 
@@ -143,14 +156,93 @@ namespace SizzleStreet.Game
             {
                 _looks[seat] = _customerCount++;
                 _seats[seat] = _level.AddCustomer(customer);
+                _sounds.Play("arrive");
             }
 
             _kitchen.Show(_level, _progress.LevelNumber, _seats, _looks, _stations, _plate, dt);
+            _sounds.Cooking(_stations, dt);
+            _sounds.Countdown(_level.TimeRemaining);
 
             if (_level.Status == LevelStatus.InProgress) return;
             _progress.FinishLevel(_level);
             GoTo(Phase.Results);
+            _sounds.Play(_level.Status == LevelStatus.Won ? "win" : "lose");
             Save();
+        }
+
+        private void Play()
+        {
+            _sounds.Play("tap");
+            if (_progress.TutorialSeen) StartLevel();
+            else StartTutorial(thenPlay: true);
+        }
+
+        private void Continue()
+        {
+            _sounds.Play("tap");
+            GoTo(Phase.Shop);
+        }
+
+        private void StartTutorial(bool thenPlay)
+        {
+            if (!thenPlay) _sounds.Play("tap");
+            _tutorial = new Tutorial();
+            _playAfterTutorial = thenPlay;
+            _tipsTimer = 1.2f;
+            Array.Clear(_seats, 0, _seats.Length);
+            _seats[0] = _tutorial.Customer;
+            _looks[0] = 0;
+            GoTo(Phase.Tutorial);
+            _tutorialView.Begin(thenPlay ? "Start cooking!" : "Got it!");
+            _sounds.Play("arrive");
+        }
+
+        private void UpdateTutorial(float dt)
+        {
+            if (_tutorial == null) return;
+            _tutorial.Tick(dt);
+            _kitchen.Show(_tutorial.Level, 0, _seats, _looks, _tutorial.Stations, _tutorial.Plate, dt);
+            _tutorialView.Show(_tutorial.Step, dt);
+            _sounds.Cooking(_tutorial.Stations, dt);
+            if (_tutorial.Step != TutorialStep.Finished || _tipsTimer <= 0) return;
+            _tipsTimer -= dt; // let the coins fly before the card covers them
+            if (_tipsTimer <= 0) _tutorialView.ShowTips();
+        }
+
+        /// <summary>Answers a tap in the practice round: a sound when it was the right one, a shaking hint when not.</summary>
+        private bool TutorialTap(bool accepted, string sound)
+        {
+            if (accepted) _sounds.Play(sound);
+            else if (_tutorial?.Step != TutorialStep.Finished)
+            {
+                _sounds.Play("wrong");
+                _tutorialView.DrawAttention();
+            }
+            return accepted;
+        }
+
+        private void EndTutorial()
+        {
+            _sounds.Play("tap");
+            _tutorial = null;
+            var firstTime = !_progress.TutorialSeen;
+            _progress.MarkTutorialSeen();
+            if (_playAfterTutorial) StartLevel();
+            else GoTo(Phase.Shop);
+            if (firstTime) Save();
+        }
+
+        private void ToggleSound()
+        {
+            _sounds.ToggleSound();
+            _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
+        }
+
+        private void ToggleMusic()
+        {
+            _sounds.Play("tap");
+            _sounds.ToggleMusic();
+            _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
         }
 
         private void StartLevel()
@@ -166,9 +258,17 @@ namespace SizzleStreet.Game
 
         private void TapPantry(string item)
         {
+            if (_tutorial != null)
+            {
+                TutorialTap(_tutorial.TapPantry(item), "place");
+                return;
+            }
             switch (item)
             {
-                case "bun": _plate.Add(item); break;
+                case "bun":
+                    _plate.Add(item);
+                    _sounds.Play("place");
+                    break;
                 case "fries": PutOnStation(item, "The fryer is busy.", 2); break;
                 default: PutOnStation(item, "Both grills are busy.", 0, 1); break;
             }
@@ -177,32 +277,61 @@ namespace SizzleStreet.Game
         private void PutOnStation(string item, string busyMessage, params int[] stationIndexes)
         {
             foreach (var index in stationIndexes)
-                if (_stations[index].Start(item).Success) return;
-            Flash(busyMessage);
+            {
+                if (!_stations[index].Start(item).Success) continue;
+                _sounds.Play("place");
+                return;
+            }
+            Complain(busyMessage);
+        }
+
+        private void ClearPlate()
+        {
+            if (_tutorial != null)
+            {
+                TutorialTap(false, "");
+                return;
+            }
+            _plate.Clear();
+            _sounds.Play("tap");
         }
 
         private void TapStation(int index)
         {
+            if (_tutorial != null)
+            {
+                TutorialTap(_tutorial.TapStation(index), "take");
+                return;
+            }
             var station = _stations[index];
             var result = station.Collect();
             if (result.Success && result.Item != null)
             {
                 _plate.Add(result.Item);
+                _sounds.Play("take");
                 return;
             }
             switch (result.Error)
             {
                 case StationError.Burnt:
                     station.Discard();
+                    _sounds.Play("tap");
                     Flash("Burnt! Thrown in the bin.");
                     break;
-                case StationError.StillCooking: Flash("Still cooking..."); break;
-                default: Flash("Empty. Tap a crate below to cook something."); break;
+                case StationError.StillCooking: Complain("Still cooking..."); break;
+                default: Complain("Empty. Tap a crate below to cook something."); break;
             }
         }
 
         private void Serve(int seat)
         {
+            if (_tutorial != null)
+            {
+                if (!TutorialTap(seat == 0 && _tutorial.Serve(), "coins")) return;
+                _seats[0] = null;
+                _kitchen.Celebrate(0, _tutorial.Level.EarnedCoins);
+                return;
+            }
             var customer = _seats[seat];
             if (_level == null || customer == null) return;
             var result = _level.Serve(customer, _plate);
@@ -210,9 +339,10 @@ namespace SizzleStreet.Game
             {
                 _seats[seat] = null;
                 _kitchen.Celebrate(seat, result.CoinsEarned);
+                _sounds.Play("coins");
                 return;
             }
-            Flash(result.Error switch
+            Complain(result.Error switch
             {
                 ServeError.WrongDish => "Wrong dish! Combo lost. Fix the plate or clear it.",
                 ServeError.CustomerGone => "Too late, they left.",
@@ -225,9 +355,16 @@ namespace SizzleStreet.Game
         private void Buy(string upgradeId)
         {
             var result = _progress.Shop.Purchase(upgradeId, _progress.Wallet);
+            _sounds.Play(result.Success ? "buy" : "wrong");
             Flash(result.Success ? "Upgraded!" : result.Error == PurchaseError.InsufficientCoins ? "Not enough coins yet. Play a level to earn more." : "Already at the top level.");
             _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
             if (result.Success) Save();
+        }
+
+        private void Complain(string text)
+        {
+            _sounds.Play("wrong");
+            Flash(text);
         }
 
         private void Flash(string text, float seconds = 2.5f)

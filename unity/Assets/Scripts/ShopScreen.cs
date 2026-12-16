@@ -6,15 +6,16 @@ using UnityEngine.UI;
 
 namespace SizzleStreet.Game
 {
-    /// <summary>Between levels: the title, your coins, the two upgrades and the Play button.</summary>
+    /// <summary>Between levels: the title, your coins, the two upgrades, the Play button and the help and sound buttons.</summary>
     internal sealed class ShopScreen
     {
         private readonly Ui _ui;
         private readonly GameObject _root;
         private readonly Text _coins, _play;
+        private readonly Image _soundButton, _soundIcon, _musicButton, _musicIcon;
         private readonly Card _stove, _chairs;
 
-        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay)
+        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onHelp, Action onSound, Action onMusic)
         {
             _ui = ui;
             _root = ui.Fill(parent, "Shop").gameObject;
@@ -26,6 +27,12 @@ namespace SizzleStreet.Game
             var purse = ui.Picture(root, "panel", 770, 420, 300, 100).transform;
             ui.Picture(purse, "coin", -92, 2, 70, 70);
             _coins = ui.Label(purse, "0", 34, 0, 180, 76, 52, Ui.Ink);
+
+            ui.TextButton(root, "btn_orange", "?", -850, 420, 120, 120, 76, onHelp, out _).name = "Help";
+            _soundButton = ui.TextButton(root, "btn_orange", "", -715, 420, 120, 120, 10, onSound, out _);
+            _soundIcon = ui.Picture(_soundButton.transform, "sound_on", 0, 5, 72, 72);
+            _musicButton = ui.TextButton(root, "btn_orange", "", -580, 420, 120, 120, 10, onMusic, out _);
+            _musicIcon = ui.Picture(_musicButton.transform, "music_on", 0, 5, 72, 72);
 
             _stove = new Card(ui, root, -300, "up_stove", "Faster Stove", "Cooks 25% faster", () => onBuy(UpgradeIds.FasterStove));
             _chairs = new Card(ui, root, 300, "up_chair", "Comfy Chairs", "Guests wait 20% longer", () => onBuy(UpgradeIds.ComfyChairs));
@@ -41,6 +48,14 @@ namespace SizzleStreet.Game
             _play.text = "Play level " + levelNumber;
             _stove.Show(_ui, shop, wallet, UpgradeIds.FasterStove);
             _chairs.Show(_ui, shop, wallet, UpgradeIds.ComfyChairs);
+        }
+
+        public void ShowSound(bool soundOn, bool musicOn)
+        {
+            _soundButton.sprite = _ui.Art.Get(soundOn ? "btn_orange" : "btn_grey");
+            _soundIcon.sprite = _ui.Art.Get(soundOn ? "sound_on" : "sound_off");
+            _musicButton.sprite = _ui.Art.Get(musicOn ? "btn_orange" : "btn_grey");
+            _musicIcon.sprite = _ui.Art.Get(musicOn ? "music_on" : "music_off");
         }
 
         private sealed class Card

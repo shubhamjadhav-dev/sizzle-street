@@ -13,6 +13,7 @@ Read `CONSTITUTION.md` first, then `RULES.md`. This file says *how to work*; tho
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the core (net8.0) |
 | `unity/` | Unity project. Commit `.meta` files; never commit `Library/`, `Temp/`, `Logs/` |
 | `art/` | Artwork source. Edit `sprites.mjs`, then run `node art/build.mjs`; never edit the PNGs in `unity/Assets/Resources/Art/` by hand |
+| `audio/` | Sound source. Edit `sounds.mjs`, then run `node audio/build.mjs`; never edit the WAVs in `unity/Assets/Resources/Sounds/` by hand |
 | `.github/workflows/tests.yml` | CI: runs the tests on every pull request |
 | `PRD.md` | Problem, users, features, use cases |
 | `DECISIONS.md` | Options considered and choices made |

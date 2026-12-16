@@ -129,6 +129,18 @@ export const sprites = {
   btn_green: button('#58c255', '#9be88a', '#2f8a3a'), btn_orange: button('#ff9d2f', '#ffce7a', '#cc6a12'), btn_grey: button('#b9aea4', '#dcd4cc', '#857a70'),
   panel: panel('#fff3dc', '#e9a65a'), panel_dark: panel('#5a3426', '#7d4a30'),
 };
+// Tutorial hand: the fingertip is at the top centre, so the game can point with it.
+sprites.hand = svg(180, 240, ink(`<path d="M50 178 L130 178 L130 228 L50 228Z" fill="#3aa6a0"/><path d="M72 112 L72 26 Q72 8 90 8 Q108 8 108 26 L108 84 Q124 76 132 90 Q148 84 152 102 Q168 100 168 120 L166 150 Q160 184 132 186 L76 186 Q56 182 44 160 L20 124 Q12 108 26 102 Q38 98 48 110 L72 136Z" fill="#fff8ea"/><path d="M108 84 L108 116 M132 90 L132 116 M152 104 L152 120" fill="none"/>`, 8));
+// White symbols for the round buttons on the start screen.
+const speaker = `<path d="M22 50 L44 50 L72 26 L72 102 L44 78 L22 78Z" fill="#fff"/>`;
+const notes = `<path d="M46 90 L46 34 L100 22 L100 78" fill="none" stroke="#fff" stroke-width="10"/><ellipse cx="34" cy="92" rx="15" ry="12" fill="#fff"/><ellipse cx="88" cy="80" rx="15" ry="12" fill="#fff"/>`;
+const crossed = '<path d="M20 108 L108 20" stroke="#3b1f1a" stroke-width="15"/><path d="M20 108 L108 20" stroke="#ff6a5a" stroke-width="7"/>';
+const symbol = (body) => svg(128, 128, `<g stroke-linejoin="round" stroke-linecap="round">${body}</g>`);
+sprites.sound_on = symbol(speaker + '<path d="M86 48 Q96 64 86 80 M100 36 Q118 64 100 92" fill="none" stroke="#fff" stroke-width="9"/>');
+sprites.sound_off = symbol(speaker + crossed);
+sprites.music_on = symbol(notes);
+sprites.music_off = symbol(notes + crossed);
+
 // App icon. Android cuts the two layers into its own shape, so the burger stays inside the middle 60%.
 const rays = [...Array(12)].map((_, i) => `<path d="M216 216 L180 -160 L252 -160Z" fill="#ffd66b" fill-opacity=".55" transform="rotate(${i * 30} 216 216)"/>`).join('');
 const iconBack = `<rect width="432" height="432" fill="#ffb02e"/>${rays}`;

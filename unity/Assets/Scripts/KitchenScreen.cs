@@ -93,8 +93,11 @@ namespace SizzleStreet.Game
             _goalBar.rectTransform.sizeDelta = new Vector2(GoalWidth * Mathf.Clamp01((float)level.EarnedCoins / level.Config.GoalCoins), 38);
             _comboRoot.SetActive(level.Combo > 1);
             _combo.text = "x" + level.Combo;
-            _level.text = "Level " + levelNumber;
+            _level.text = levelNumber > 0 ? "Level " + levelNumber : "Practice";
         }
+
+        /// <summary>Where the tutorial hand points, measured from the middle of the screen.</summary>
+        public Vector2 PositionOf(string name) => ((RectTransform)_root.transform.Find(name)).anchoredPosition;
 
         public void Celebrate(int seat, int coins)
         {
