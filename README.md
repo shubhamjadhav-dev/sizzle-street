@@ -3,8 +3,8 @@
 An original time-management cooking game for Android and iOS, built with **Unity + C#**.
 Cook ingredients before they burn, serve customers before they lose patience, earn coins, and upgrade your kitchen.
 
-> Status: game rules (`SizzleStreet.Core`) are done and tested, and a **grey-box playable prototype** for Unity runs in the Unity Editor (6000.7.0f1). It has not been tried on a phone yet.
-> Real art, UI, saving and monetisation are next.
+> Status: game rules (`SizzleStreet.Core`) are done and tested, and the game is playable in the Unity Editor (6000.7.0f1) with its own art. It has not been tried on a phone yet.
+> Saving progress, sound and monetisation are next.
 >
 > **New to Unity? Start with [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md).**
 
@@ -14,7 +14,8 @@ Cook ingredients before they burn, serve customers before they lose patience, ea
 |---|---|
 | `src/package.json` | Makes `src/` a local Unity package ("Install package from disk") |
 | `src/SizzleStreet.Core/` | Engine-free game rules (netstandard2.1, C# 9 — works in Unity 2021.3+) |
-| `src/SizzleStreet.Prototype/` | Grey-box playable prototype for Unity (creates itself when you press Play) |
+| `unity/Assets/Scripts/` | The screens you see: shop, kitchen and results |
+| `art/` | Artwork source; `node art/build.mjs` turns it into the PNGs the game uses |
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (42 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
 | `unity/` | The Unity project (Universal 2D template, Unity 6000.7.0f1) |

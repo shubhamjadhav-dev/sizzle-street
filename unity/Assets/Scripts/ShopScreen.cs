@@ -1,0 +1,72 @@
+#nullable enable
+using System;
+using SizzleStreet.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SizzleStreet.Game
+{
+    /// <summary>Between levels: the title, your coins, the two upgrades and the Play button.</summary>
+    internal sealed class ShopScreen
+    {
+        private readonly Ui _ui;
+        private readonly GameObject _root;
+        private readonly Text _coins, _play;
+        private readonly Card _stove, _chairs;
+
+        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay)
+        {
+            _ui = ui;
+            _root = ui.Fill(parent, "Shop").gameObject;
+            var root = _root.transform;
+
+            var sign = ui.Picture(root, "sign", 0, 350, 860, 248).transform;
+            ui.Label(sign, "Sizzle Street", 0, -10, 720, 130, 110, new Color(1f, 0.94f, 0.75f), outlined: true);
+
+            var purse = ui.Picture(root, "panel", 770, 420, 300, 100).transform;
+            ui.Picture(purse, "coin", -92, 2, 70, 70);
+            _coins = ui.Label(purse, "0", 34, 0, 180, 76, 52, Ui.Ink);
+
+            _stove = new Card(ui, root, -300, "up_stove", "Faster Stove", "Cooks 25% faster", () => onBuy(UpgradeIds.FasterStove));
+            _chairs = new Card(ui, root, 300, "up_chair", "Comfy Chairs", "Guests wait 20% longer", () => onBuy(UpgradeIds.ComfyChairs));
+
+            ui.TextButton(root, "btn_green", "", 0, -400, 620, 170, 78, onPlay, out _play);
+        }
+
+        public void SetVisible(bool visible) => _root.SetActive(visible);
+
+        public void Show(UpgradeShop shop, Wallet wallet, int levelNumber)
+        {
+            _coins.text = wallet.Coins.ToString();
+            _play.text = "Play level " + levelNumber;
+            _stove.Show(_ui, shop, wallet, UpgradeIds.FasterStove);
+            _chairs.Show(_ui, shop, wallet, UpgradeIds.ComfyChairs);
+        }
+
+        private sealed class Card
+        {
+            private readonly Text _level, _price;
+            private readonly Image _buy, _coin;
+
+            public Card(Ui ui, Transform parent, float x, string icon, string name, string effect, Action onBuy)
+            {
+                var panel = ui.Picture(parent, "panel", x, -55, 560, 480).transform;
+                ui.Picture(panel, icon, -150, 95, 190, 190);
+                ui.Label(panel, name, 95, 150, 290, 70, 50, Ui.Ink);
+                ui.Label(panel, effect, 95, 85, 290, 80, 34, Ui.Ink);
+                _level = ui.Label(panel, "", 95, 25, 290, 50, 36, new Color(0.79f, 0.26f, 0.23f));
+                _buy = ui.TextButton(panel, "btn_orange", "", 0, -130, 400, 140, 62, onBuy, out _price);
+                _coin = ui.Picture(_buy.transform, "coin", -105, 6, 74, 74);
+            }
+
+            public void Show(Ui ui, UpgradeShop shop, Wallet wallet, string id)
+            {
+                var cost = shop.GetNextCost(id);
+                _level.text = "Level " + shop.GetLevel(id);
+                _price.text = cost.HasValue ? "   " + cost.Value : "MAX";
+                _coin.gameObject.SetActive(cost.HasValue);
+                _buy.sprite = ui.Art.Get(cost.HasValue && wallet.Coins >= cost.Value ? "btn_orange" : "btn_grey");
+            }
+        }
+    }
+}

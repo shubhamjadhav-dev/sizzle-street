@@ -98,3 +98,48 @@ The AI compile-checked it against Unity 2021.3 reference assemblies (warnings as
 
 **Chosen: B, while the IMGUI prototype exists (D-006).** Go back to A when the real UI replaces it.
 Checked in the Editor with real mouse clicks (start level, pantry, station). Not yet checked on an Android device.
+
+**Superseded by D-010:** the prototype is gone, so the project is back on A.
+
+---
+
+## D-008 — How the game earns money
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Rewarded ads + one-time "Remove Ads" + coin packs + cosmetics** | Players choose to watch or pay; every level stays winnable for free | Needs ad and store accounts, a privacy policy and purchase checks |
+| B. A plus boosters and a season pass | More things to sell | Boosters drift towards pay-to-win; a season pass needs new content all the time |
+| C. Paid app, no ads | Simplest and cleanest | Very few people pay up front for casual mobile games |
+
+**Chosen: A** (by the project owner, 2026-12-17). Not built yet.
+
+**Open point for Constitution Art. 6:** ad services normally collect data such as an advertising ID. Before adding one, record here
+which service, what it collects, and how players are asked for consent.
+
+---
+
+## D-009 — Where the art comes from
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Draw our own as SVG code (`art/sprites.mjs`), rendered to PNG by a script** | Original and free; one consistent style; changing a colour or adding a food is a small edit | Simple flat style; no frame-by-frame animation |
+| B. Buy an asset pack | Polished and quick | Other games use the same pictures; licence limits; hard to extend in the same style |
+| C. Hire an artist | Best, most distinctive result | Costs money and time before we know the game is fun |
+
+**Chosen: A for now.** C is worth considering before the store launch. Replacing a picture only means replacing a PNG with the same name.
+The font is Lilita One (SIL Open Font License, included next to the font file), which allows use in commercial games.
+
+---
+
+## D-010 — The real game screens (replaces the D-006 prototype)
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Unity UI (uGUI) built from C# code at start-up** | Nothing to set up in the Editor; easy to review in a pull request; works with the Input System, so D-007 goes back to Unity's default | Layout is changed in code, not by dragging |
+| B. uGUI scenes and prefabs | Drag-and-drop editing | Much manual Editor work; hard to review |
+| C. UI Toolkit | Unity's newer UI system | Less common for in-game animation and effects |
+
+**Chosen: A.** The scripts are in `unity/Assets/Scripts/`.
+
+**Known gap:** level goals, the menu and customer arrivals are still in `SizzleStreetGame.cs`, carried over from the prototype.
+Constitution Art. 2 says game rules belong in `SizzleStreet.Core` with tests (and a seeded random, Art. 5). Move them before adding more levels.

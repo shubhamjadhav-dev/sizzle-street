@@ -3,8 +3,7 @@
 This guide takes you from "never opened Unity" to **playing Sizzle Street on your computer** (and then on your Android phone).
 It takes about 1–2 hours, mostly waiting for downloads. You don't need to write any code.
 
-> **What you'll see:** a *grey-box prototype*: plain buttons and boxes, no art yet. All the real rules work:
-> cooking, burning, customers, coins, combos, stars and upgrades. Art and polish come later.
+> **What you'll see:** the real game with its own art: a street kitchen, customers, coins, stars and upgrades. No sound or saving yet.
 
 ---
 
@@ -81,14 +80,13 @@ You should now have `sizzle-street/unity/` next to `sizzle-street/src/`.
 
 ### How to play
 
-- **Shop screen:** shows your coins and upgrades. Tap **Start level 1**.
-- **Customers** (top row) each want a dish, e.g. *Burger = bun + patty*. The bar is their patience: green is happy, red is about to leave.
-- **Pantry** (lower buttons): put a *patty* or *sausage* on a grill, or a *potato* in the fryer. Tap **Add bun to plate** for buns.
-- **Stations** turn **yellow** while cooking and **green** when ready. Tap a green station to move the food to your plate.
-  Wait too long and it turns **dark grey (burnt)**: tap it to throw it away.
-- When your **plate** matches a customer's order, tap their **Serve plate** button. Faster serves give bigger tips, and serving in a row builds a **combo**.
-- Wrong dish? The customer refuses it and your combo resets. Use **Trash plate** to start over.
-- When the 90-second timer ends: reach the coin goal to win 1–3 stars. Coins go to your wallet; spend them in the shop on upgrades.
+- **Start screen:** your coins and two upgrades. Tap **Play level 1**.
+- **Customers** show the dish they want and its ingredients. The bar is their patience; watch their faces too.
+- **Crates** (bottom row): tap **Patty** or **Sausage** to use a grill, **Potato** for the fryer, **Bun** to put a bun straight on the plate.
+- **Stations:** when it says **READY!**, tap to move the food to your plate. Too late and it burns: tap to bin it.
+- **Serve:** when the plate matches an order, tap that customer. Faster serves give bigger tips, and serving in a row builds a **combo**.
+- **Wrong dish?** The customer refuses it and your combo resets. Tap the bin to clear the plate.
+- After 90 seconds: reach the coin goal to win 1–3 stars, then spend your coins on upgrades.
 
 Press **▶** again to stop. ⚠️ Changes you make in the Editor *while playing* are thrown away when you stop. That's normal Unity behaviour.
 
@@ -134,8 +132,8 @@ path, so it works on any computer).
 
 ## What comes next (in order)
 
-1. **Real UI and art:** replace the grey boxes with sprites and Unity UI (the rules don't change, only the drawing).
+1. ~~**Real UI and art**~~ (done)
 2. **Saving progress:** keep coins and upgrades between sessions.
 3. **Sound and juice:** sizzle sounds, coin pops, animations.
-4. **Money:** in-app purchases and ads, once you've chosen the model (see the open question in our chat / `DECISIONS.md`).
+4. **Money:** in-app purchases and ads, as decided in `DECISIONS.md` D-008.
 5. **Store accounts:** Google Play Console ($25 one-time), Apple Developer Program ($99/year), privacy policy.

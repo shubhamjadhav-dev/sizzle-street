@@ -28,11 +28,16 @@ progression comes from coins earned in play, and failure is always explained (wr
 4. **Levels with goals and stars** — each level has a time limit and a coin goal. Reaching the goal wins (1 star); 1.5× goal = 2 stars; 2× goal = 3 stars.
 5. **Kitchen upgrades** — spend coins between levels on upgrades (faster stove, comfier chairs = more patience). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
 
+### Planned after the MVP: earning money (D-008)
+
+Rewarded ads, a one-time "Remove Ads" purchase, coin packs and cosmetics. Every level stays winnable without paying (Constitution Art. 1).
+Use cases and error flows (payment cancelled, purchase already owned, ad not available) are written here before any of this is built.
+
 ## 4. Non-goals for the MVP
 
 - No online multiplayer, accounts or cloud save (offline-first).
 - No energy/lives system.
-- No real-money purchases (can be added later behind a feature flag).
+- No real-money purchases in the MVP itself; they come right after it (see D-008).
 
 ## 5. Success metrics
 
