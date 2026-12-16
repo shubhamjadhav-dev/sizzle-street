@@ -129,4 +129,13 @@ export const sprites = {
   btn_green: button('#58c255', '#9be88a', '#2f8a3a'), btn_orange: button('#ff9d2f', '#ffce7a', '#cc6a12'), btn_grey: button('#b9aea4', '#dcd4cc', '#857a70'),
   panel: panel('#fff3dc', '#e9a65a'), panel_dark: panel('#5a3426', '#7d4a30'),
 };
+// App icon. Android cuts the two layers into its own shape, so the burger stays inside the middle 60%.
+const rays = [...Array(12)].map((_, i) => `<path d="M216 216 L180 -160 L252 -160Z" fill="#ffd66b" fill-opacity=".55" transform="rotate(${i * 30} 216 216)"/>`).join('');
+const iconBack = `<rect width="432" height="432" fill="#ffb02e"/>${rays}`;
+const iconFront = at(216, 232, 1.12, burger) + at(216, 106, 0.62, `<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"><path d="M-34 24 q-14 -20 0 -38"/><path d="M0 20 q-14 -20 0 -38"/><path d="M34 24 q-14 -20 0 -38"/></g>`);
+sprites.icon_background = svg(432, 432, iconBack);
+sprites.icon_foreground = svg(432, 432, iconFront);
+// One colour only: Android tints this layer when the player uses themed icons.
+sprites.icon_monochrome = svg(432, 432, at(216, 232, 1.12, `<g fill="#fff"><path d="M-98 4 C-98 -64 -50 -82 0 -82 C50 -82 98 -64 98 4Z"/><rect x="-104" y="18" width="208" height="30" rx="15"/><path d="M-94 62 L94 62 Q94 96 62 96 L-62 96 Q-94 96 -94 62Z"/></g>`));
+
 PEOPLE.forEach((p, i) => ['happy', 'neutral', 'angry'].forEach((m) => { sprites[`customer${i}_${m}`] = person(p, m); }));

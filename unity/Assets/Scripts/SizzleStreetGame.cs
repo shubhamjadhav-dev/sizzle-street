@@ -43,7 +43,6 @@ namespace SizzleStreet.Game
 
         private void Awake()
         {
-            Screen.orientation = ScreenOrientation.LandscapeLeft;
             Application.targetFrameRate = 60;
             _store = new SaveStore(Application.persistentDataPath);
             var loaded = _store.Load();

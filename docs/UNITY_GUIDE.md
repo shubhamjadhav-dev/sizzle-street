@@ -113,8 +113,10 @@ path, so it works on any computer).
 1. On the phone: **Settings → About phone →** tap **Build number** 7 times (this unlocks *Developer options*).
    Then **Settings → Developer options → USB debugging: ON**.
 2. Connect the phone with a USB cable and accept the "Allow USB debugging?" prompt on the phone.
-3. In Unity: **File → Build Profiles** (older Unity: **File → Build Settings**) → select **Android** → **Switch Platform** (takes a while the first time).
-4. Click **Build And Run**, choose a file name (e.g. `sizzle.apk`), and wait. The game opens on your phone.
+3. In Unity's top menu: **Sizzle Street → Build Android test app**. The first build takes about 15 minutes; later ones are usually faster.
+4. Copy `unity/Builds/SizzleStreet-test.apk` to the phone and open it there, or run `adb install -r unity/Builds/SizzleStreet-test.apk` from the repo folder.
+
+> The app ID is `com.sizzlestreet.game` (in `unity/Assets/Editor/AndroidBuild.cs`). It can be changed until the first upload to Google Play, never after.
 
 ---
 

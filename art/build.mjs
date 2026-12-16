@@ -1,4 +1,4 @@
-// Renders every sprite in sprites.mjs to unity/Assets/Resources/Art/<name>.png.
+// Renders every sprite in sprites.mjs to unity/Assets/Resources/Art/<name>.png (app icons go to unity/Assets/Icons).
 // Uses an installed Edge or Chrome to draw the SVGs, so there is nothing to `npm install`.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,8 +11,9 @@ const browser = [process.env.BROWSER_PATH, 'C:/Program Files (x86)/Microsoft/Edg
   .find((p) => p && existsSync(p));
 if (!browser) throw new Error('No Edge or Chrome found. Set BROWSER_PATH to the browser program.');
 
-const out = join(dirname(fileURLToPath(import.meta.url)), '../unity/Assets/Resources/Art');
-mkdirSync(out, { recursive: true });
+const assets = join(dirname(fileURLToPath(import.meta.url)), '../unity/Assets');
+const folderOf = (name) => join(assets, name.startsWith('icon_') ? 'Icons' : 'Resources/Art');
+for (const name of Object.keys(sprites)) mkdirSync(folderOf(name), { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'sizzle-art-'));
 try {
   const data = Object.entries(sprites).map(([name, s]) => [name, s.w, s.h, 'data:image/svg+xml;base64,' + Buffer.from(s.svg).toString('base64')]);
@@ -29,8 +30,8 @@ try {
   const found = new Map([...dom.matchAll(/@@([\w-]+)\|(ERROR|data:image\/png;base64,([A-Za-z0-9+/=]+))@@/g)].map((m) => [m[1], m[3]]));
   const bad = Object.keys(sprites).filter((n) => !found.get(n));
   if (bad.length) throw new Error('Could not draw: ' + bad.join(', '));
-  for (const [name, b64] of found) writeFileSync(join(out, `${name}.png`), Buffer.from(b64, 'base64'));
-  console.log(`Wrote ${found.size} images to ${out}`);
+  for (const [name, b64] of found) writeFileSync(join(folderOf(name), `${name}.png`), Buffer.from(b64, 'base64'));
+  console.log(`Wrote ${found.size} images to ${assets}`);
 } finally {
   rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 }
