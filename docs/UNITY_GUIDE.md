@@ -82,10 +82,10 @@ You should now have `sizzle-street/unity/` next to `sizzle-street/src/`.
 
 - **Start screen:** your coins and two upgrades. Tap **Play level 1**.
 - **Customers** show the dish they want and its ingredients. The bar is their patience; watch their faces too.
-- **Crates** (bottom row): tap **Patty** or **Sausage** to use a grill, **Potato** for the fryer, **Bun** to put a bun straight on the plate.
-- **Stations:** when it says **READY!**, tap to move the food to your plate. Too late and it burns: tap to bin it.
-- **Serve:** when the plate matches an order, tap that customer. Faster serves give bigger tips, and serving in a row builds a **combo**.
-- **Wrong dish?** The customer refuses it and your combo resets. Tap the bin to clear the plate.
+- **Ingredients** (bottom row): tap **Patty** or **Sausage** to use a grill, **Potato** for the fryer. **Bun** and **Roll** go straight to a burger or hot dog tray.
+- **Stations:** when it says **READY!**, tap the food. It goes to its own place by itself. Too late and it burns: tap to bin it.
+- **Serve:** tap finished food and it goes to whoever needs it most, or tap a customer to give them everything that is ready. You can serve a big order one dish at a time. Faster serves give bigger tips, and serving in a row builds a **combo**.
+- **Trays full?** Each dish has two places. If both are taken, serve one first, or the food on the grill will burn.
 - After 90 seconds: reach the coin goal to win 1–3 stars, then spend your coins on upgrades.
 
 Press **▶** again to stop. ⚠️ Changes you make in the Editor *while playing* are thrown away when you stop. That's normal Unity behaviour.

@@ -186,3 +186,26 @@ version see it only if they are still on level 1.
 **Chosen: A** for now; C can replace single files later, keeping the same names.
 The on/off choices are settings, not progress, so they are kept in Unity `PlayerPrefs` (see D-011, option B).
 A missing sound only logs a warning, and everything a sound tells is also shown on screen.
+
+---
+
+## D-014 — Serving trays and partial orders
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Two places per dish; food finds its own place; dishes are served one by one** | Prepare ahead; every tap is clear; no wrong plates to clean up | Larger screen layout; a full tray can make food burn |
+| B. One shared plate for the whole order (before) | Simple | Only one customer at a time; mistakes must be thrown away |
+| C. Drag food to trays and customers | Feels physical | Slow and hard with one hand on a phone |
+
+**Chosen: A**, asked for by the project owner.
+- Burger buns and hot dog rolls are separate ingredients, so every ingredient belongs to exactly one dish.
+- Finished food goes to the customer with the least patience. Tapping a customer gives them everything that is ready for them.
+- Each dish is paid at once, so a customer who leaves half-served has still paid for what they got.
+- "Wrong dish" can no longer happen; only a lost customer resets the combo.
+
+**Coin goals changed:** they used to grow without limit, so far levels could not be won (Constitution Art. 1).
+Now they start at 70, grow by 15 and stop at 190. `WinnableLevelsTests` plays levels with one calm tap every
+1.2 seconds and no upgrades, and must win at least 9 out of 10.
+
+**Art:** the light and shade on every picture is added by one filter in `art/sprites.mjs` (see D-009).
+Other games in the genre are a reference for layout and quality only; all drawings are our own.

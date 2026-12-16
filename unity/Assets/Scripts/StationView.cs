@@ -20,14 +20,14 @@ namespace SizzleStreet.Game
         public StationView(Ui ui, Transform parent, string sprite, float x, float foodY, Action onTap)
         {
             _ui = ui;
-            var root = ui.Picture(parent, sprite, x, -160, 360, 270);
+            var root = ui.Picture(parent, sprite, x, -180, 336, 252);
             ui.MakeButton(root, onTap);
-            _food = ui.Picture(root.transform, "patty_raw", 0, foodY, 170, 170);
+            _food = ui.Picture(root.transform, "patty_raw", 0, foodY, 160, 160);
             _steam = ui.Picture(root.transform, "steam", 0, foodY + 60, 110, 110);
             _smoke = ui.Picture(root.transform, "smoke", 0, foodY + 60, 170, 136);
-            var back = ui.Block(root.transform, "BarBack", 0, -112, BarWidth + 10, 30, Ui.Ink);
+            var back = ui.Pill(root.transform, "BarBack", 0, -112, BarWidth + 10, 30, Ui.Ink);
             _barRoot = back.gameObject;
-            _bar = ui.Block(back.transform, "Bar", -BarWidth / 2, 0, BarWidth, 20, new Color(1f, 0.62f, 0.18f));
+            _bar = ui.Pill(back.transform, "Bar", -BarWidth / 2, 0, BarWidth, 20, new Color(1f, 0.62f, 0.18f));
             _bar.rectTransform.pivot = new Vector2(0, 0.5f);
             _status = ui.Label(root.transform, "", 0, -108, 340, 60, 42, Color.white, outlined: true);
         }

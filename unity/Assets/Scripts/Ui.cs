@@ -49,6 +49,15 @@ namespace SizzleStreet.Game
             return image;
         }
 
+        /// <summary>A bar with round ends, in any colour.</summary>
+        public Image Pill(Transform parent, string name, float x, float y, float width, float height, Color color)
+        {
+            var image = Picture(parent, "pill", x, y, width, height);
+            image.name = name;
+            image.color = color;
+            return image;
+        }
+
         public Text Label(Transform parent, string text, float x, float y, float width, float height, int size, Color color, bool outlined = false)
         {
             var label = Group(parent, "Label", x, y, width, height).gameObject.AddComponent<Text>();

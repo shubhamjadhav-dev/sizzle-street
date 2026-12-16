@@ -15,7 +15,7 @@ namespace SizzleStreet.Game
         private readonly Transform _panel;
         private readonly Text _hint, _done;
         private readonly RectTransform _hand;
-        private readonly Vector2 _crate, _grill, _bun, _customer;
+        private readonly Vector2 _crate, _grill, _bun, _tray;
         private float _time, _attention;
 
         public TutorialView(Ui ui, Transform parent, KitchenScreen kitchen, Action onSkip, Action onDone)
@@ -25,7 +25,7 @@ namespace SizzleStreet.Game
             _crate = kitchen.PositionOf("crate_patty") + new Vector2(30, 45);
             _bun = kitchen.PositionOf("crate_bun") + new Vector2(30, 45);
             _grill = kitchen.PositionOf("grill") + new Vector2(20, 30);
-            _customer = kitchen.PositionOf("Seat") + new Vector2(-100, -20);
+            _tray = kitchen.PositionOf("tray_burger") + new Vector2(25, 10);
 
             _panel = ui.Picture(root, "panel", 330, 235, 960, 230).transform;
             _hint = ui.Label(_panel, "", 0, 0, 840, 170, 54, Ui.Ink);
@@ -40,7 +40,7 @@ namespace SizzleStreet.Game
             var card = ui.Picture(_tips.transform, "panel", 0, 0, 1240, 900).transform;
             ui.Label(card, "You can cook!", 0, 350, 1000, 120, 88, Ui.Ink);
             Tip(ui, card, 205, "patty_burnt", "Take food off when it says READY!\nLeave it too long and it burns.");
-            Tip(ui, card, 35, "bin", "Wrong food on the plate?\nTap the bin to clear it.");
+            Tip(ui, card, 35, "dish_fries", "Big order? Serve each dish as soon as it is ready.\nThey pay for every dish.");
             Tip(ui, card, -135, "coin", "Earn enough coins before time runs out.\nServe fast: customers will not wait forever.");
             ui.TextButton(card, "btn_green", "", 0, -325, 560, 150, 66, onDone, out _done);
             SetVisible(false);
@@ -73,15 +73,15 @@ namespace SizzleStreet.Game
             {
                 TutorialStep.CookPatty => "This customer wants a burger.\nTap the patties to cook one.",
                 TutorialStep.WaitUntilReady => "It is cooking.\nWait until it says READY!",
-                TutorialStep.TakePatty => "Ready! Tap the patty\nto put it on your plate.",
+                TutorialStep.TakePatty => "Ready! Tap the patty.\nIt goes to a burger tray.",
                 TutorialStep.AddBun => "Now tap the buns to add one.",
-                TutorialStep.Serve => "The burger is done!\nTap the customer to serve it.",
+                TutorialStep.Serve => "The burger is done!\nTap it to serve the customer.",
                 _ => "Well done!",
             };
 
             _hand.gameObject.SetActive(step != TutorialStep.WaitUntilReady && step != TutorialStep.Finished);
             var crate = step == TutorialStep.CookPatty || step == TutorialStep.AddBun;
-            var target = step == TutorialStep.CookPatty ? _crate : step == TutorialStep.AddBun ? _bun : step == TutorialStep.TakePatty ? _grill : _customer;
+            var target = step == TutorialStep.CookPatty ? _crate : step == TutorialStep.AddBun ? _bun : step == TutorialStep.TakePatty ? _grill : _tray;
             // Crates are at the bottom of the screen, so there the hand comes from above.
             _hand.localRotation = Quaternion.Euler(0, 0, crate ? 180 - Tilt : Tilt);
             _hand.anchoredPosition = target - (Vector2)_hand.up * (14 + 14 * Mathf.Sin(_time * 6));

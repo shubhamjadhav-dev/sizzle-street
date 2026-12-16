@@ -20,7 +20,7 @@ namespace SizzleStreet.Game
 
         private readonly Customer?[] _seats = new Customer?[SeatCount];
         private readonly int[] _looks = new int[SeatCount];
-        private readonly Plate _plate = new Plate();
+        private ServingCounter _counter = LevelRules.CreateCounter();
 
         private Phase _phase = Phase.Shop;
         private Level? _level;
@@ -106,7 +106,7 @@ namespace SizzleStreet.Game
             safe.gameObject.AddComponent<SafeArea>();
             _shopScreen = new ShopScreen(ui, safe, Buy, Play, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
-            _kitchen = new KitchenScreen(ui, safe, LevelRules.Menu, Serve, TapStation, TapPantry, ClearPlate);
+            _kitchen = new KitchenScreen(ui, safe, _counter.Trays, ServeCustomer, TapStation, TapPantry, TapTray);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
             _results = new ResultsScreen(ui, safe, Continue);
 
@@ -127,6 +127,8 @@ namespace SizzleStreet.Game
             _awning.SetActive(inKitchen);
             if (!inKitchen) _sounds.StopCooking();
             _messageTimer = 0;
+            // In the kitchen, messages sit between the customers and the food so they cover neither.
+            ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : -300);
             if (phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
             if (phase == Phase.Results && _level != null) _results.Show(_level);
         }
@@ -159,7 +161,7 @@ namespace SizzleStreet.Game
                 _sounds.Play("arrive");
             }
 
-            _kitchen.Show(_level, _progress.LevelNumber, _seats, _looks, _stations, _plate, dt);
+            _kitchen.Show(_level, _progress.LevelNumber, _seats, _looks, _stations, _counter, dt);
             _sounds.Cooking(_stations, dt);
             _sounds.Countdown(_level.TimeRemaining);
 
@@ -201,7 +203,7 @@ namespace SizzleStreet.Game
         {
             if (_tutorial == null) return;
             _tutorial.Tick(dt);
-            _kitchen.Show(_tutorial.Level, 0, _seats, _looks, _tutorial.Stations, _tutorial.Plate, dt);
+            _kitchen.Show(_tutorial.Level, 0, _seats, _looks, _tutorial.Stations, _tutorial.Counter, dt);
             _tutorialView.Show(_tutorial.Step, dt);
             _sounds.Cooking(_tutorial.Stations, dt);
             if (_tutorial.Step != TutorialStep.Finished || _tipsTimer <= 0) return;
@@ -249,9 +251,9 @@ namespace SizzleStreet.Game
         {
             _level = LevelRules.CreateLevel(_progress.LevelNumber);
             _stations = LevelRules.CreateStations(_progress.Shop.CookSpeedMultiplier);
-            _arrivals = new CustomerArrivals(LevelRules.Menu, Environment.TickCount, _progress.Shop.PatienceMultiplier);
+            _arrivals = new CustomerArrivals(LevelRules.Menu, Environment.TickCount, _progress.Shop.PatienceMultiplier, LevelRules.MaxDishes(_progress.LevelNumber));
             Array.Clear(_seats, 0, _seats.Length);
-            _plate.Clear();
+            _counter = LevelRules.CreateCounter();
             GoTo(Phase.Playing);
             Flash("Customers are coming!");
         }
@@ -266,8 +268,9 @@ namespace SizzleStreet.Game
             switch (item)
             {
                 case "bun":
-                    _plate.Add(item);
-                    _sounds.Play("place");
+                case "roll":
+                    if (_counter.Place(item)) _sounds.Play("place");
+                    else Complain(NoRoomFor(item));
                     break;
                 case "fries": PutOnStation(item, "The fryer is busy.", 2); break;
                 default: PutOnStation(item, "Both grills are busy.", 0, 1); break;
@@ -285,16 +288,14 @@ namespace SizzleStreet.Game
             Complain(busyMessage);
         }
 
-        private void ClearPlate()
+        private static string NoRoomFor(string item) => item switch
         {
-            if (_tutorial != null)
-            {
-                TutorialTap(false, "");
-                return;
-            }
-            _plate.Clear();
-            _sounds.Play("tap");
-        }
+            "fries" => "Both fries stands are full. Serve one first.",
+            "bun" => "Both burger trays already have a bun.",
+            "patty" => "Both burger trays already have a patty.",
+            "roll" => "Both hot dog trays already have a roll.",
+            _ => "Both hot dog trays already have a sausage.",
+        };
 
         private void TapStation(int index)
         {
@@ -304,10 +305,15 @@ namespace SizzleStreet.Game
                 return;
             }
             var station = _stations[index];
+            if (station.State == StationState.Ready && !_counter.HasRoomFor(station.Item!))
+            {
+                Complain(NoRoomFor(station.Item!) + " It can still burn!");
+                return;
+            }
             var result = station.Collect();
             if (result.Success && result.Item != null)
             {
-                _plate.Add(result.Item);
+                _counter.Place(result.Item);
                 _sounds.Play("take");
                 return;
             }
@@ -323,34 +329,63 @@ namespace SizzleStreet.Game
             }
         }
 
-        private void Serve(int seat)
+        private void TapTray(int index)
         {
             if (_tutorial != null)
             {
-                if (!TutorialTap(seat == 0 && _tutorial.Serve(), "coins")) return;
-                _seats[0] = null;
-                _kitchen.Celebrate(0, _tutorial.Level.EarnedCoins);
+                ServeInTutorial(_tutorial.Counter.Trays[index].IsFinished);
+                return;
+            }
+            if (_level == null) return;
+            var tray = _counter.Trays[index];
+            AfterServing(_level.Serve(tray), tray.Items.Count == 0 ? HowToMake(tray.Dish) : "Not finished yet. " + HowToMake(tray.Dish));
+        }
+
+        private void ServeCustomer(int seat)
+        {
+            if (_tutorial != null)
+            {
+                ServeInTutorial(seat == 0);
                 return;
             }
             var customer = _seats[seat];
-            if (_level == null || customer == null) return;
-            var result = _level.Serve(customer, _plate);
+            if (_level != null && customer != null) AfterServing(_level.ServeAll(customer, _counter.Trays), "Nothing is ready for this customer yet.");
+        }
+
+        private void ServeInTutorial(bool rightPlace)
+        {
+            if (_tutorial == null || !TutorialTap(rightPlace && _tutorial.Serve(), "coins")) return;
+            _seats[0] = null;
+            _kitchen.Celebrate(0, _tutorial.Level.EarnedCoins);
+        }
+
+        private void AfterServing(ServeResult result, string notFinished)
+        {
             if (result.Success)
             {
-                _seats[seat] = null;
+                var seat = Array.IndexOf(_seats, result.Customer);
+                if (result.Customer!.IsServed) _seats[seat] = null;
                 _kitchen.Celebrate(seat, result.CoinsEarned);
                 _sounds.Play("coins");
                 return;
             }
             Complain(result.Error switch
             {
-                ServeError.WrongDish => "Wrong dish! Combo lost. Fix the plate or clear it.",
+                ServeError.NotFinished => notFinished,
+                ServeError.NobodyWants => "Nobody is waiting for this. It stays here until someone orders it.",
                 ServeError.CustomerGone => "Too late, they left.",
                 ServeError.AlreadyServed => "Already served.",
                 ServeError.LevelOver => "Time's up!",
                 _ => result.Error.ToString(),
             });
         }
+
+        private static string HowToMake(Recipe dish) => dish.Id switch
+        {
+            "burger" => "A burger needs a patty and a bun.",
+            "hotdog" => "A hot dog needs a sausage and a roll.",
+            _ => "Fry a potato to fill this stand.",
+        };
 
         private void Buy(string upgradeId)
         {

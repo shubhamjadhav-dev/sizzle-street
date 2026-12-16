@@ -32,6 +32,7 @@ namespace SizzleStreet.Game
         private static Vector4 BorderOf(string name)
         {
             if (name.StartsWith("btn_")) return new Vector4(56, 56, 56, 56);
+            if (name == "pill") return new Vector4(23, 23, 23, 23);
             return name.StartsWith("panel") ? new Vector4(64, 64, 64, 64) : Vector4.zero;
         }
     }
