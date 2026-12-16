@@ -32,5 +32,14 @@ namespace SizzleStreet.Core.Tests
             stations[0].Tick(2); // 3 seconds of cooking at 1.5x speed
             Assert.That(stations[0].State, Is.EqualTo(StationState.Ready));
         }
+
+        [TestCase(1, 2)]
+        [TestCase(3, 2)]
+        [TestCase(4, 3)]
+        [TestCase(50, 3)]
+        public void MaxDishes_FirstLevelsHaveSmallerOrders(int number, int dishes)
+        {
+            Assert.That(LevelRules.MaxDishes(number), Is.EqualTo(dishes));
+        }
     }
 }

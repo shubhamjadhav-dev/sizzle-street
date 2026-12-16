@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using SizzleStreet.Core;
 
@@ -23,7 +24,7 @@ namespace SizzleStreet.Core.Tests
         {
             var t = new Tutorial();
             Assert.That(t.Step, Is.EqualTo(TutorialStep.CookPatty));
-            Assert.That(t.Customer.Order.Id, Is.EqualTo("burger"));
+            Assert.That(t.Customer.Order.Single().Id, Is.EqualTo("burger"));
             Assert.That(t.Customer.IsWaiting, Is.True);
         }
 
@@ -47,12 +48,12 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
-        public void TapStation_WhenReady_PutsPattyOnPlate()
+        public void TapStation_WhenReady_PutsPattyOnABurgerTray()
         {
             var t = At(TutorialStep.TakePatty);
             Assert.That(t.TapStation(0), Is.True);
             Assert.That(t.Step, Is.EqualTo(TutorialStep.AddBun));
-            Assert.That(t.Plate.Items, Is.EqualTo(new[] { "patty" }));
+            Assert.That(t.Counter.Trays.Single(x => x.Items.Count > 0).Items, Is.EqualTo(new[] { "patty" }));
         }
 
         [Test]
@@ -94,7 +95,7 @@ namespace SizzleStreet.Core.Tests
             for (var step = TutorialStep.CookPatty; step <= TutorialStep.Finished; step++)
             {
                 var t = At(step);
-                var plate = t.Plate.Items.Count;
+                var food = t.Counter.Trays.Sum(x => x.Items.Count);
                 var grill = t.Stations[0].State;
                 Assert.That(t.TapPantry("sausage"), Is.False);
                 Assert.That(t.TapPantry("fries"), Is.False);
@@ -104,7 +105,7 @@ namespace SizzleStreet.Core.Tests
                 if (step != TutorialStep.TakePatty) Assert.That(t.TapStation(0), Is.False);
                 if (step != TutorialStep.Serve) Assert.That(t.Serve(), Is.False);
                 Assert.That(t.Step, Is.EqualTo(step));
-                Assert.That(t.Plate.Items, Has.Count.EqualTo(plate));
+                Assert.That(t.Counter.Trays.Sum(x => x.Items.Count), Is.EqualTo(food));
                 Assert.That(t.Stations[0].State, Is.EqualTo(grill));
             }
         }

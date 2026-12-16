@@ -10,7 +10,7 @@ Many cooking games in this genre lean on aggressive ads, energy timers and pay-t
 so players churn when they hit a paywall instead of a skill wall.
 
 **Our bet:** a fair cooking game where every level is beatable with skill alone,
-progression comes from coins earned in play, and failure is always explained (wrong dish, burnt food, impatient customer).
+progression comes from coins earned in play, and failure is always explained (burnt food, full trays, impatient customer).
 
 ## 2. Users
 
@@ -23,8 +23,8 @@ progression comes from coins earned in play, and failure is always explained (wr
 ## 3. Features (MVP)
 
 1. **Cooking stations with timers** — put an ingredient on a station (grill, fryer, pot); it moves from *cooking* → *ready* → *burnt*. Collecting at the right time is the core skill.
-2. **Customer orders and serving** — customers arrive with a recipe; the player assembles a plate and serves it. Wrong dish is rejected. Each customer has a patience timer.
-3. **Coins, tips and combos** — each correct serve pays the recipe price plus a tip that grows with remaining patience. Consecutive correct serves build a combo bonus; a mistake or a lost customer resets it.
+2. **Customer orders and serving** — customers order one to three dishes and can be given them one at a time. Each kind of dish has its own place on the counter. Each customer has a patience timer.
+3. **Coins, tips and combos** — each correct serve pays the recipe price plus a tip that grows with remaining patience. Consecutive correct serves build a combo bonus; a lost customer resets it.
 4. **Levels with goals and stars** — each level has a time limit and a coin goal. Reaching the goal wins (1 star); 1.5× goal = 2 stars; 2× goal = 3 stars.
 5. **Kitchen upgrades** — spend coins between levels on upgrades (faster stove, comfier chairs = more patience). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
 
@@ -63,17 +63,19 @@ Main flow:
 **Error flow E1 — station busy:** in step 1 the station already holds an item → the start is rejected with `StationBusy`; the existing item is untouched.
 **Error flow E2 — food burnt:** the player waits too long after step 3 → station becomes *Burnt*; collecting returns `Burnt` and gives nothing; the player must discard it to free the station.
 
-### UC-2: Serve a customer
-**Actor:** Player · **Precondition:** a customer is waiting with an order; player has a plate.
+### UC-2: Serve a customer, dish by dish
+**Actor:** Player · **Precondition:** a customer is waiting; they ordered one to three dishes.
 
 Main flow:
-1. Player adds cooked items to a plate.
-2. Player drags the plate to the customer.
-3. The plate matches the order (same items, any order) → customer pays price + patience tip + combo bonus.
-4. The plate is cleared and the customer leaves happy.
+1. Every kind of dish has its own places: burger trays, hot dog trays and fries stands. Cooked food and buns go to a free place of their own kind by themselves, in any order.
+2. When a dish is finished, the player taps it. It goes to the waiting customer who ordered it and has the least patience left. Tapping a customer instead hands over every finished dish they still want.
+3. The customer pays for each dish at once (price + patience tip + combo bonus) and it is ticked off; the rest of the order stays open.
+4. After the last dish the customer leaves happy.
 
-**Error flow E1 — wrong dish:** in step 3 the plate does not match → serve rejected with `WrongDish`, no coins, combo resets, customer keeps waiting, plate is kept so the player can fix it.
-**Error flow E2 — customer already gone:** patience ran out before step 2 → serve rejected with `CustomerGone`.
+**Error flow E1 — nobody ordered it:** rejected with `NobodyWants`; the dish stays in its place and nothing is lost.
+**Error flow E2 — customer already gone:** rejected with `CustomerGone`. Dishes they already received stay paid, but the combo resets.
+**Error flow E3 — no free place:** the food stays where it is (on the grill it can still burn) and the player is told which places are full.
+**Error flow E4 — dish not finished:** rejected with `NotFinished`; the player is told what is missing.
 
 ### UC-3: Buy a kitchen upgrade
 **Actor:** Player · **Precondition:** player is in the upgrade shop between levels.
