@@ -13,7 +13,8 @@ namespace SizzleStreet.Game
     internal sealed class SaveStore
     {
         private readonly string _main, _backup, _temp, _damaged;
-        private bool _canSave = true;
+        /// <summary>False when the save comes from a newer version, which must not be overwritten.</summary>
+        public bool CanSave { get; private set; } = true;
 
         public SaveStore(string folder)
         {
@@ -26,7 +27,7 @@ namespace SizzleStreet.Game
         public LoadResult Load()
         {
             var result = SaveFile.Load(Read(_main), Read(_backup));
-            _canSave = result.CanSave;
+            CanSave = result.CanSave;
             if (result.Outcome == LoadOutcome.RestoredFromBackup || result.Outcome == LoadOutcome.StartedOver) SetDamagedAside();
             return result;
         }
@@ -34,7 +35,7 @@ namespace SizzleStreet.Game
         /// <summary>Returns false if nothing was saved.</summary>
         public bool Save(PlayerProgress progress)
         {
-            if (!_canSave) return false;
+            if (!CanSave) return false;
             try
             {
                 File.WriteAllText(_temp, SaveFile.Write(progress));

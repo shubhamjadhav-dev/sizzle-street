@@ -15,7 +15,7 @@ namespace SizzleStreet.Game
         private readonly Image _soundButton, _soundIcon, _musicButton, _musicIcon;
         private readonly Card _stove, _chairs;
 
-        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onHelp, Action onSound, Action onMusic)
+        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onHelp, Action onSound, Action onMusic, Action? onCoins)
         {
             _ui = ui;
             _root = ui.Fill(parent, "Shop").gameObject;
@@ -24,7 +24,14 @@ namespace SizzleStreet.Game
             var sign = ui.Picture(root, "sign", 0, 350, 860, 248).transform;
             ui.Label(sign, "Sizzle Street", 0, -10, 720, 130, 110, new Color(1f, 0.94f, 0.75f), outlined: true);
 
-            var purse = ui.Picture(root, "panel", 770, 420, 300, 100).transform;
+            var purse = ui.Picture(root, "panel", onCoins == null ? 770 : 670, 420, 300, 100).transform;
+            if (onCoins != null)
+            {
+                ui.MakeButton(purse.GetComponent<Image>(), onCoins);
+                var more = ui.TextButton(root, "btn_green", "", 870, 420, 110, 110, 10, onCoins, out _);
+                more.name = "MoreCoins";
+                ui.Picture(more.transform, "plus", 0, 5, 66, 66);
+            }
             ui.Picture(purse, "coin", -92, 2, 70, 70);
             _coins = ui.Label(purse, "0", 34, 0, 180, 76, 52, Ui.Ink);
 

@@ -30,6 +30,8 @@ progression comes from coins earned in play, and failure is always explained (bu
 
 ### Earning money (D-008, D-015)
 
+> Switched off for now: the current app has no ads and no purchases.
+
 - **Rewarded ads only.** An ad plays only after the player taps a button that says what they get. No banners, no pop-up ads.
 - **Coin packs**, bought with real money through the app store.
 

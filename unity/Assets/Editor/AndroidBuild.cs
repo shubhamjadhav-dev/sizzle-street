@@ -1,6 +1,9 @@
 #nullable enable
 using System;
 using System.IO;
+#if ADS_AND_SHOP
+using SizzleStreet.Game;
+#endif
 using UnityEditor;
 using UnityEditor.Android;
 using UnityEditor.Build;
@@ -50,8 +53,30 @@ namespace SizzleStreet.EditorTools
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
             SetIcons(android, AndroidPlatformIconKind.Adaptive, Icon("icon_background"), Icon("icon_foreground"), Icon("icon_monochrome"));
+#if ADS_AND_SHOP
+            SetAdMobAppId();
+#endif
             AssetDatabase.SaveAssets();
         }
+
+#if ADS_AND_SHOP
+        /// <summary>The ad library reads the app id from its own settings file; the app crashes at start without it.</summary>
+        private static void SetAdMobAppId()
+        {
+            const string path = "Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            if (settings == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                settings = ScriptableObject.CreateInstance("GoogleMobileAds.Editor.GoogleMobileAdsSettings");
+                AssetDatabase.CreateAsset(settings, path);
+            }
+            var fields = new SerializedObject(settings);
+            fields.FindProperty("adMobAndroidAppId").stringValue = AdIds.AndroidApp;
+            fields.FindProperty("adMobIOSAppId").stringValue = AdIds.IosApp;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+#endif
 
         private static void SetIcons(NamedBuildTarget target, PlatformIconKind kind, params Texture2D[] layers)
         {

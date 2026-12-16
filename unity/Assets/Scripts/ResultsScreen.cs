@@ -14,8 +14,9 @@ namespace SizzleStreet.Game
         private readonly GameObject _root;
         private readonly Text _title, _coins, _detail;
         private readonly Image[] _stars;
+        private readonly GameObject? _double;
 
-        public ResultsScreen(Ui ui, Transform parent, Action onContinue)
+        public ResultsScreen(Ui ui, Transform parent, Action onContinue, Action? onDouble)
         {
             _ui = ui;
             _root = ui.Fill(parent, "Results").gameObject;
@@ -25,13 +26,27 @@ namespace SizzleStreet.Game
             ui.Picture(panel, "coin", -190, -45, 100, 100);
             _coins = ui.Label(panel, "", 60, -45, 400, 100, 72, Ui.Ink);
             _detail = ui.Label(panel, "", 0, -150, 800, 110, 42, Ui.Ink);
-            ui.TextButton(panel, "btn_green", "Continue", 0, -300, 480, 150, 70, onContinue, out _);
+            ui.TextButton(panel, "btn_green", "Continue", onDouble == null ? 0 : 215, -300, 400, 150, 62, onContinue, out _);
+            if (onDouble == null) return;
+            var twice = ui.TextButton(panel, "btn_orange", "Double my coins", -215, -300, 400, 150, 46, onDouble, out var twiceText);
+            twiceText.rectTransform.anchoredPosition = new Vector2(48, 6);
+            twiceText.rectTransform.sizeDelta = new Vector2(230, 116);
+            ui.Picture(twice.transform, "ad", -125, 6, 100, 78);
+            _double = twice.gameObject;
+        }
+
+        public void ShowDoubled(int added)
+        {
+            _double?.SetActive(false);
+            _coins.text = "+" + added + " more!";
         }
 
         public void SetVisible(bool visible) => _root.SetActive(visible);
 
-        public void Show(Level level)
+        /// <param name="doubleReward">Coins for watching an ad; 0 hides the button.</param>
+        public void Show(Level level, int doubleReward)
         {
+            _double?.SetActive(doubleReward > 0);
             var won = level.Status == LevelStatus.Won;
             _title.text = won ? "Level complete!" : "Not this time";
             for (var i = 0; i < _stars.Length; i++) _stars[i].sprite = _ui.Art.Get(i < level.Stars ? "star_on" : "star_off");
