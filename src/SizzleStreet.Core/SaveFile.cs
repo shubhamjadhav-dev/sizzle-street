@@ -23,6 +23,7 @@ namespace SizzleStreet.Core
             AppendLine(body, "version", Version);
             AppendLine(body, "level", progress.LevelNumber);
             AppendLine(body, "coins", progress.Wallet.Coins);
+            AppendLine(body, "tutorial", progress.TutorialSeen ? 1 : 0);
             foreach (var id in progress.Shop.Ids) AppendLine(body, UpgradePrefix + id, progress.Shop.GetLevel(id));
             return Seal(body.ToString());
         }
@@ -82,7 +83,9 @@ namespace SizzleStreet.Core
             var upgrades = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var pair in values)
                 if (pair.Key.StartsWith(UpgradePrefix, StringComparison.Ordinal)) upgrades.Add(pair.Key.Substring(UpgradePrefix.Length), pair.Value);
-            return new PlayerProgress(level, coins, upgrades);
+            // Saves from before the tutorial existed: only someone still on level 1 needs it.
+            var tutorialSeen = values.TryGetValue("tutorial", out var seen) ? seen > 0 : level > 1;
+            return new PlayerProgress(level, coins, upgrades, tutorialSeen);
         }
 
         /// <summary>Whole numbers from 0 up, written the same way whatever language the phone uses.</summary>
