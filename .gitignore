@@ -29,3 +29,5 @@ unity/*.csproj
 unity/*.sln
 unity/*.slnx
 unity/.vscode/
+# Temporary files from Android builds
+unity/.utmp/
