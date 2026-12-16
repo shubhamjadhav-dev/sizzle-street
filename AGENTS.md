@@ -26,6 +26,7 @@ dotnet test --configuration Release
 1. Find the use case in `PRD.md` the change belongs to. If there is none, stop and ask.
 2. Write or update a test that fails for the right reason. Run it and see it fail.
 3. Write the smallest code that makes it pass. Run the full test suite.
+   For a test that guards a bug fix, break the fix on purpose once and confirm the test goes red (see `PROMPTS.md`).
 4. Refactor only with all tests green.
 5. If you chose between real alternatives, add an entry to `DECISIONS.md`.
 6. Keep the change scoped to what was asked. Do not reformat unrelated files.
