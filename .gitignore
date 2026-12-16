@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+# Unity (for the future unity/ folder)
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Bb]uild/
+[Bb]uilds/
+[Uu]ser[Ss]ettings/
+*.apk
+*.aab
+*.keystore
+*.jks
+# Secrets
+.env
+.env.*
+# OS / IDE
+.DS_Store
+.vs/
+.idea/

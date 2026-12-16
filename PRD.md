@@ -1,0 +1,92 @@
+# PRD — Sizzle Street (working title)
+
+An original, casual **time-management cooking game** for Android and iOS, built with Unity and C#.
+It belongs to the same genre as games like Cooking Madness, but uses its own name, art, recipes and levels.
+
+## 1. Problem
+
+Mobile players want short, satisfying sessions (2–3 minutes) that test speed and planning.
+Many cooking games in this genre lean on aggressive ads, energy timers and pay-to-win boosters,
+so players churn when they hit a paywall instead of a skill wall.
+
+**Our bet:** a fair cooking game where every level is beatable with skill alone,
+progression comes from coins earned in play, and failure is always explained (wrong dish, burnt food, impatient customer).
+
+## 2. Users
+
+| Persona | Who | What they need |
+|---|---|---|
+| **Commuter Casey** | Adult, plays 5–10 min on a bus or in a queue, one hand on the phone | Levels under 3 minutes, can pause at any time, works offline |
+| **Completionist Priya** | Plays daily, chases 3 stars on every level | Clear star rules, upgrades that make a visible difference |
+| **New player Leo** | First time playing a cooking game | Gentle first levels, clear feedback when something goes wrong |
+
+## 3. Features (MVP)
+
+1. **Cooking stations with timers** — put an ingredient on a station (grill, fryer, pot); it moves from *cooking* → *ready* → *burnt*. Collecting at the right time is the core skill.
+2. **Customer orders and serving** — customers arrive with a recipe; the player assembles a plate and serves it. Wrong dish is rejected. Each customer has a patience timer.
+3. **Coins, tips and combos** — each correct serve pays the recipe price plus a tip that grows with remaining patience. Consecutive correct serves build a combo bonus; a mistake or a lost customer resets it.
+4. **Levels with goals and stars** — each level has a time limit and a coin goal. Reaching the goal wins (1 star); 1.5× goal = 2 stars; 2× goal = 3 stars.
+5. **Kitchen upgrades** — spend coins between levels on upgrades (faster stove, comfier chairs = more patience). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
+
+## 4. Non-goals for the MVP
+
+- No online multiplayer, accounts or cloud save (offline-first).
+- No energy/lives system.
+- No real-money purchases (can be added later behind a feature flag).
+
+## 5. Success metrics
+
+- Day-1 retention ≥ 35% in a closed test.
+- Median level length 90–180 s.
+- Crash-free sessions ≥ 99.5%.
+- Every game rule in `SizzleStreet.Core` covered by an automated test.
+
+## 6. Use cases
+
+Each use case has a main flow and at least one error flow. Every flow maps to tests in
+`tests/SizzleStreet.Core.Tests`.
+
+### UC-1: Cook an ingredient at a station
+**Actor:** Player · **Precondition:** level in progress, station empty.
+
+Main flow:
+1. Player drops a raw ingredient on an empty station.
+2. Station starts cooking; progress bar fills over the cook time.
+3. When cook time is reached the station shows *Ready*.
+4. Player taps the station and receives the cooked item.
+
+**Error flow E1 — station busy:** in step 1 the station already holds an item → the start is rejected with `StationBusy`; the existing item is untouched.
+**Error flow E2 — food burnt:** the player waits too long after step 3 → station becomes *Burnt*; collecting returns `Burnt` and gives nothing; the player must discard it to free the station.
+
+### UC-2: Serve a customer
+**Actor:** Player · **Precondition:** a customer is waiting with an order; player has a plate.
+
+Main flow:
+1. Player adds cooked items to a plate.
+2. Player drags the plate to the customer.
+3. The plate matches the order (same items, any order) → customer pays price + patience tip + combo bonus.
+4. The plate is cleared and the customer leaves happy.
+
+**Error flow E1 — wrong dish:** in step 3 the plate does not match → serve rejected with `WrongDish`, no coins, combo resets, customer keeps waiting, plate is kept so the player can fix it.
+**Error flow E2 — customer already gone:** patience ran out before step 2 → serve rejected with `CustomerGone`.
+
+### UC-3: Buy a kitchen upgrade
+**Actor:** Player · **Precondition:** player is in the upgrade shop between levels.
+
+Main flow:
+1. Player selects an upgrade.
+2. System checks the next level's cost against the wallet.
+3. Coins are deducted and the upgrade level increases; its effect applies in the next level.
+
+**Error flow E1 — not enough coins:** the purchase is rejected with `InsufficientCoins`; wallet and upgrade level are unchanged.
+**Error flow E2 — already maxed:** rejected with `MaxLevelReached`.
+
+### UC-4: Finish a level
+**Actor:** System · **Precondition:** level in progress.
+
+Main flow:
+1. The level timer counts down while the player serves customers.
+2. When time runs out, earned coins are compared with the goal.
+3. Goal reached → level *Won* with 1–3 stars.
+
+**Error flow E1 — goal missed:** earned coins < goal → level *Lost*, 0 stars. Further serves are rejected with `LevelOver`.
