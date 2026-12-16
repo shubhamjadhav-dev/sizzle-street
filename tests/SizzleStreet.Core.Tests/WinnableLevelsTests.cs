@@ -8,8 +8,8 @@ namespace SizzleStreet.Core.Tests
     // Constitution Article 1: every level must be winnable without spending money.
     public class WinnableLevelsTests
     {
-        /// <summary>Plays a level like an unhurried person: one tap every 0.8 seconds, no upgrades.</summary>
-        internal static Level Play(int number, int seed, double secondsPerTap = 0.8)
+        /// <summary>Plays a level like an unhurried person: one tap every 1.2 seconds, no upgrades.</summary>
+        internal static Level Play(int number, int seed, double secondsPerTap = 1.2)
         {
             var level = LevelRules.CreateLevel(number);
             var stations = LevelRules.CreateStations(1);

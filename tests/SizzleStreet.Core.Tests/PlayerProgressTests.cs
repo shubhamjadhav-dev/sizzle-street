@@ -13,10 +13,10 @@ namespace SizzleStreet.Core.Tests
         private static Level FinishedLevel(int goal)
         {
             var level = new Level(new LevelConfig(30, goal));
-            var customer = level.AddCustomer(new Customer("c1", Fries, 20));
-            var plate = new Plate();
-            plate.Add("fries");
-            level.Serve(customer, plate); // 15 coins
+            level.AddCustomer(new Customer("c1", new[] { Fries }, 20));
+            var tray = new ServingTray(Fries);
+            tray.Add("fries");
+            level.Serve(tray); // 15 coins
             level.Tick(30);
             return level;
         }

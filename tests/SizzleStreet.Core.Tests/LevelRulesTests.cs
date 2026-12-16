@@ -7,10 +7,13 @@ namespace SizzleStreet.Core.Tests
 {
     public class LevelRulesTests
     {
-        [TestCase(1, 40)]
-        [TestCase(2, 55)]
-        [TestCase(5, 100)]
-        public void CreateLevel_GoalGrowsWithLevelNumber(int number, int goal)
+        [TestCase(1, 70)]
+        [TestCase(2, 85)]
+        [TestCase(5, 130)]
+        [TestCase(9, 190)]
+        [TestCase(10, 190)]
+        [TestCase(500, 190)]
+        public void CreateLevel_GoalGrowsUntilItReachesItsLimit(int number, int goal)
         {
             var level = LevelRules.CreateLevel(number);
             Assert.That(level.Config.GoalCoins, Is.EqualTo(goal));

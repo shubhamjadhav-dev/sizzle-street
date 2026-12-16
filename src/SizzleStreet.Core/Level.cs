@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SizzleStreet.Core
 {
@@ -53,27 +54,45 @@ namespace SizzleStreet.Core
             }
         }
 
-        public ServeResult Serve(Customer customer, Plate plate)
+        /// <summary>Gives a finished dish to the waiting customer who ordered it and has the least patience left.</summary>
+        public ServeResult Serve(ServingTray tray)
+        {
+            if (tray is null) throw new ArgumentNullException(nameof(tray));
+            if (Status != LevelStatus.InProgress) return ServeResult.Fail(ServeError.LevelOver);
+            if (!tray.IsFinished) return ServeResult.Fail(ServeError.NotFinished);
+            var customer = _customers.Where(c => c.Wants(tray.Dish)).OrderBy(c => c.PatienceRemaining).FirstOrDefault();
+            return customer is null ? ServeResult.Fail(ServeError.NobodyWants) : ServeResult.Ok(HandOver(customer, tray), customer);
+        }
+
+        /// <summary>Gives one customer every finished dish they still want.</summary>
+        public ServeResult ServeAll(Customer customer, IEnumerable<ServingTray> trays)
         {
             if (customer is null) throw new ArgumentNullException(nameof(customer));
-            if (plate is null) throw new ArgumentNullException(nameof(plate));
-
+            if (trays is null) throw new ArgumentNullException(nameof(trays));
             if (Status != LevelStatus.InProgress) return ServeResult.Fail(ServeError.LevelOver);
             if (!_customers.Contains(customer)) return ServeResult.Fail(ServeError.UnknownCustomer);
             if (customer.HasLeft) return ServeResult.Fail(ServeError.CustomerGone);
             if (customer.IsServed) return ServeResult.Fail(ServeError.AlreadyServed);
-            if (!plate.Matches(customer.Order))
-            {
-                Combo = 0;
-                return ServeResult.Fail(ServeError.WrongDish);
-            }
 
-            var coins = Payout.Calculate(customer.Order.Price, customer.PatienceRatio, Combo);
-            customer.MarkServed();
-            plate.Clear();
+            var coins = 0;
+            var served = false;
+            foreach (var tray in trays)
+            {
+                if (!tray.IsFinished || !customer.Wants(tray.Dish)) continue;
+                coins += HandOver(customer, tray);
+                served = true;
+            }
+            return served ? ServeResult.Ok(coins, customer) : ServeResult.Fail(ServeError.NotFinished);
+        }
+
+        private int HandOver(Customer customer, ServingTray tray)
+        {
+            var coins = Payout.Calculate(tray.Dish.Price, customer.PatienceRatio, Combo);
+            customer.Deliver(tray.Dish);
+            tray.Clear();
             EarnedCoins += coins;
             Combo++;
-            return ServeResult.Ok(coins);
+            return coins;
         }
 
         /// <summary>0 below goal, 1 at goal, 2 at 1.5× goal, 3 at 2× goal.</summary>
