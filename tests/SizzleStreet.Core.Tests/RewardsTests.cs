@@ -112,7 +112,7 @@ namespace SizzleStreet.Core.Tests
         {
             var progress = new PlayerProgress();
             var ads = 0;
-            while (!progress.Shop.Purchase(UpgradeIds.SmartStove, progress.Wallet).Success)
+            while (ads < 1000 && !progress.Shop.Purchase(UpgradeIds.SmartStove, progress.Wallet).Success)
             {
                 progress.ClaimFreeDiamonds();
                 progress.FinishShift(Finished(0));
