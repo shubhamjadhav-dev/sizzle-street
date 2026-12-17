@@ -212,9 +212,10 @@ Other games in the genre are a reference for layout and quality only; all drawin
 
 ---
 
-## D-015 — Rewarded ads and coin packs (written, switched off)
+## D-015 — Rewarded ads and coin packs
 
-**Status:** switched off by the project owner on 2026-12-17. The app contains no ad or payment library.
+**Status:** written and switched off on 2026-12-17, then switched on again the same day by the project owner. Both use test settings:
+Google's public test ads, and coin packs that no store offers yet.
 
 | Option | Pros | Cons |
 |---|---|---|
@@ -228,10 +229,41 @@ Other games in the genre are a reference for layout and quality only; all drawin
 - **Unity IAP stays on 5.3.1.** From 5.4 on it collects personal data.
 - **Paid coins are saved before the store is told "delivered"**, and every purchase is paid out once (`CoinPackTests`).
 
-**To switch it on again:**
-1. In `unity/Packages/manifest.json` add `"com.google.ads.mobile": "11.7.0"` and `"com.unity.purchasing": "5.3.1"`, and the
-   scoped registry `https://package.openupm.com` with the scope `com.google.ads`.
-2. In Unity: Edit > Project Settings > Player > Scripting Define Symbols, add `ADS_AND_SHOP`.
-3. Finish testing: the shop showed prices and opened the test store window; buying, cancelling and watching ads are not tested yet.
-4. Before publishing: put your own ids in `AdIds.cs`, create the products `coins_small`, `coins_medium` and `coins_large` in the
-   store, and publish a privacy policy.
+**Rewards are small on purpose** (project owner: "minimal but helpful"):
+- After a shift: a quarter of that shift's coins, at least 10. Before it doubled the coins, which made watching nearly as good as playing.
+- "Free coins": 25 coins, about half of the first upgrade.
+- Each once per shift, also after restarting the game. Together they are less than half of a normal shift (`RewardsTests`).
+- Ads and purchases never give experience, so food is only unlocked by cooking.
+
+**Before publishing:**
+1. Put your own ids from AdMob in `AdIds.cs`. Until then the ads are test ads and earn nothing.
+2. Create the products `coins_small`, `coins_medium` and `coins_large` in Google Play. Until then the shop says that the store is not available.
+3. Publish a privacy policy, and fill in Google Play's data safety form for AdMob.
+
+**To switch both off:** remove `ADS_AND_SHOP` in Unity under Edit > Project Settings > Player > Scripting Define Symbols (for every
+platform), and remove `com.google.ads.mobile`, `com.unity.purchasing` and the scoped registry from `unity/Packages/manifest.json`.
+
+---
+
+## D-016 — A growing restaurant instead of numbered levels
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Open shifts; experience unlocks food; coins buy kitchen upgrades** | No failing; always something to look forward to; new food is easy to add | No goal per round, so the next unlock must always be visible |
+| B. Numbered levels with coin goals (before) | Clear goal every round | Players can get stuck; every new level needs balancing |
+| C. One endless day without a timer | Most relaxed | No natural moment to stop, save, upgrade or offer a reward |
+
+**Chosen: A**, asked for by the project owner. The 90-second shift stays: it is short enough for a bus ride and gives a moment to save and upgrade.
+
+- **Constitution Art. 1** ("every level must be winnable without spending money") is now met like this: there is nothing to lose, and all food
+  and upgrades can be reached by playing only. `FairPlayTests` plays whole careers with one calm tap every 1.2 seconds: all food within
+  20 shifts and all upgrades within 60. In simulations it took about 8 and 25.
+- **Experience = the price of each dish served.** Tips, upgrades, ads and purchases do not change it.
+- **Food:** burger and fries, then hot dog (chef level 2), cola (3) and smoothie (5). Cola needs one tap; smoothies use a blender and never spoil.
+- **Upgrades:** now four with five steps each (Sturdy Pans and Fresh Ingredients are new), 7,720 coins in total instead of 760, so coins keep their use.
+- **Own menu:** the player can take dishes off the menu (suggested by the project owner). It also makes the kitchen smaller and calmer.
+- **Old saves** are converted: coins, upgrades and purchases stay, and every level won gives 100 experience. An older version of the app
+  cannot open the new save and says so.
+
+**Adding a dish later:** one line in `KitchenRules.Dishes`, its station in `StationFor`, its part of the counter in `CounterView`, and its
+pictures in `art/sprites.mjs`.

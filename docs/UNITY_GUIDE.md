@@ -80,13 +80,13 @@ You should now have `sizzle-street/unity/` next to `sizzle-street/src/`.
 
 ### How to play
 
-- **Start screen:** your coins and two upgrades. Tap **Play level 1**.
+- **Start screen:** your coins, your chef level and four upgrades. **Menu** chooses what you sell. Tap **Open kitchen** to start a shift.
 - **Customers** show the dish they want and its ingredients. The bar is their patience; watch their faces too.
 - **Ingredients** (bottom row): tap **Patty** or **Sausage** to use a grill, **Potato** for the fryer. **Bun** and **Roll** go straight to a burger or hot dog tray.
 - **Stations:** when it says **READY!**, tap the food. It goes to its own place by itself. Too late and it burns: tap to bin it.
 - **Serve:** tap finished food and it goes to whoever needs it most, or tap a customer to give them everything that is ready. You can serve a big order one dish at a time. Faster serves give bigger tips, and serving in a row builds a **combo**.
 - **Trays full?** Each dish has two places. If both are taken, serve one first, or the food on the grill will burn.
-- After 90 seconds: reach the coin goal to win 1–3 stars, then spend your coins on upgrades.
+- After 90 seconds the shift is over and you keep everything you earned. Cooking raises your chef level, which unlocks new food.
 
 Press **▶** again to stop. ⚠️ Changes you make in the Editor *while playing* are thrown away when you stop. That's normal Unity behaviour.
 
@@ -135,7 +135,7 @@ path, so it works on any computer).
 ## What comes next (in order)
 
 1. ~~**Real UI and art**~~ (done)
-2. ~~**Saving progress**~~ (done: coins, upgrades and your next level are kept when you close the game)
+2. ~~**Saving progress**~~ (done: coins, upgrades and your chef level are kept when you close the game)
 3. ~~**Sound and tutorial**~~ Done. To change a sound, edit `audio/sounds.mjs` and run `node audio/build.mjs`.
-4. **Money:** rewarded ads and coin packs are written but switched off. `DECISIONS.md` D-015 lists the steps to turn them on.
+4. **Money:** rewarded ads and coin packs work with test ads and a test store. `DECISIONS.md` D-015 lists what real accounts need.
 5. **Store accounts:** Google Play Console ($25 one-time), Apple Developer Program ($99/year), privacy policy.
