@@ -71,13 +71,13 @@ namespace SizzleStreet.Game
                 _stations[i] = state;
             }
 
-            var cooking = SoundOn && stations.Any(s => s.State == StationState.Cooking || s.State == StationState.Ready);
+            var cooking = SoundOn && stations.Any(s => s.Id != "blender" && (s.State == StationState.Cooking || s.State == StationState.Ready));
             _sizzle.volume = Mathf.MoveTowards(_sizzle.volume, cooking ? SizzleVolume : 0, deltaSeconds * 2);
             if (_sizzle.volume > 0 && !_sizzle.isPlaying) _sizzle.Play();
             if (_sizzle.volume <= 0 && _sizzle.isPlaying) _sizzle.Stop();
         }
 
-        /// <summary>Ticks once a second when the level is nearly over.</summary>
+        /// <summary>Ticks once a second when the shift is nearly over.</summary>
         public void Countdown(double secondsLeft)
         {
             var second = (int)Math.Ceiling(secondsLeft);

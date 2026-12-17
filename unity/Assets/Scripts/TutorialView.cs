@@ -15,17 +15,15 @@ namespace SizzleStreet.Game
         private readonly Transform _panel;
         private readonly Text _hint, _done;
         private readonly RectTransform _hand;
-        private readonly Vector2 _crate, _grill, _bun, _tray;
+        private readonly KitchenScreen _kitchen;
+        private Vector2 _crate, _grill, _bun, _tray;
         private float _time, _attention;
 
         public TutorialView(Ui ui, Transform parent, KitchenScreen kitchen, Action onSkip, Action onDone)
         {
             _root = ui.Fill(parent, "Tutorial").gameObject;
             var root = _root.transform;
-            _crate = kitchen.PositionOf("crate_patty") + new Vector2(30, 45);
-            _bun = kitchen.PositionOf("crate_bun") + new Vector2(30, 45);
-            _grill = kitchen.PositionOf("grill") + new Vector2(20, 30);
-            _tray = kitchen.PositionOf("tray_burger") + new Vector2(25, 10);
+            _kitchen = kitchen;
 
             _panel = ui.Picture(root, "panel", 330, 235, 960, 230).transform;
             _hint = ui.Label(_panel, "", 0, 0, 840, 170, 54, Ui.Ink);
@@ -41,15 +39,20 @@ namespace SizzleStreet.Game
             ui.Label(card, "You can cook!", 0, 350, 1000, 120, 88, Ui.Ink);
             Tip(ui, card, 205, "patty_burnt", "Take food off when it says READY!\nLeave it too long and it burns.");
             Tip(ui, card, 35, "dish_fries", "Big order? Serve each dish as soon as it is ready.\nThey pay for every dish.");
-            Tip(ui, card, -135, "coin", "Earn enough coins before time runs out.\nServe fast: customers will not wait forever.");
+            Tip(ui, card, -135, "star_on", "Coins buy a better kitchen. Cooking raises your\nchef level, which unlocks new food.");
             ui.TextButton(card, "btn_green", "", 0, -325, 560, 150, 66, onDone, out _done);
             SetVisible(false);
         }
 
         public void SetVisible(bool visible) => _root.SetActive(visible);
 
+        /// <summary>Call after the kitchen was built, because the hand points at its parts.</summary>
         public void Begin(string doneText)
         {
+            _crate = _kitchen.PositionOf("crate_patty") + new Vector2(30, 45);
+            _bun = _kitchen.PositionOf("crate_bun") + new Vector2(30, 45);
+            _grill = _kitchen.PositionOf("grill") + new Vector2(20, 30);
+            _tray = _kitchen.PositionOf("tray_burger") + new Vector2(25, 10);
             _done.text = doneText;
             _tips.SetActive(false);
             _panel.gameObject.SetActive(true);

@@ -685,7 +685,10 @@ PlayerSettings:
   webGLCloseOnQuit: 0
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
-  scriptingDefineSymbols: {}
+  scriptingDefineSymbols:
+    Android: ADS_AND_SHOP
+    Standalone: ADS_AND_SHOP
+    iPhone: ADS_AND_SHOP
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:

@@ -13,7 +13,8 @@ namespace SizzleStreet.Game
     {
         private readonly Ui _ui;
         private readonly GameObject _root;
-        private readonly Text _purse, _note;
+        private readonly Text _purse, _note, _watch;
+        private readonly Image _watchButton;
         private readonly List<(CoinPack pack, Image button, Text price)> _packs = new List<(CoinPack, Image, Text)>();
 
         public CoinShopScreen(Ui ui, Transform parent, Action onFreeCoins, Action<CoinPack> onBuy, Action onAdPrivacy, Action onClose)
@@ -30,8 +31,8 @@ namespace SizzleStreet.Game
             close.name = "Close";
             ui.Picture(close.transform, "close", 0, 5, 76, 76);
 
-            Card(card, -570, "ad", "Free coins", PlayerProgress.FreeCoins, "btn_green", onFreeCoins, out var watch);
-            watch.text = "Watch an ad";
+            _watchButton = Card(card, -570, "ad", "Free coins", PlayerProgress.FreeCoins, "btn_green", onFreeCoins, out _watch);
+            _watchButton.name = "FreeCoins";
             for (var i = 0; i < CoinPack.All.Count; i++)
             {
                 var pack = CoinPack.All[i];
@@ -49,9 +50,11 @@ namespace SizzleStreet.Game
 
         public void SetVisible(bool visible) => _root.SetActive(visible);
 
-        public void Show(Wallet wallet, Purchases purchases)
+        public void Show(Wallet wallet, bool freeCoins, Purchases purchases)
         {
             _purse.text = wallet.Coins.ToString();
+            _watchButton.sprite = _ui.Art.Get(freeCoins ? "btn_green" : "btn_grey");
+            _watch.text = freeCoins ? "Watch an ad" : "After next shift";
             var open = false;
             foreach (var (pack, button, price) in _packs)
             {
@@ -61,7 +64,7 @@ namespace SizzleStreet.Game
                 button.sprite = _ui.Art.Get(text != null && !purchases.Busy ? "btn_orange" : "btn_grey");
             }
             _note.text = purchases.Busy ? "Waiting for the app store..."
-                : open ? "Every level can be won without buying anything."
+                : open ? "You can earn everything in the game by playing."
                 : "The app store is not available right now. You can still play and earn coins.";
         }
 

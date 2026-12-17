@@ -127,7 +127,7 @@ const potato = (x, y, r) => at(x, y, 1, ink(`<ellipse cx="0" cy="0" rx="44" ry="
 
 // ---------- icons and UI ----------
 const coinArt = ink(`<circle cx="64" cy="64" r="54" fill="#ffc22e"/>`) + `<circle cx="64" cy="64" r="38" fill="none" stroke="#e0930f" stroke-width="7"/><path d="M64 42 L70 57 L86 58 L74 68 L78 84 L64 75 L50 84 L54 68 L42 58 L58 57Z" fill="#fff0b8"/>` + shine('M30 48 Q38 28 58 24');
-const star = (fill, hi) => svg(160, 160, ink(`<path d="M80 14 L100 58 L148 63 L112 95 L123 142 L80 117 L37 142 L48 95 L12 63 L60 58Z" fill="${fill}"/>`, 9) + (hi ? shine('M44 72 L68 69 L78 46', 8, 0.6) : ''));
+const star = (fill) => svg(160, 160, ink(`<path d="M80 14 L100 58 L148 63 L112 95 L123 142 L80 117 L37 142 L48 95 L12 63 L60 58Z" fill="${fill}"/>`, 9) + shine('M44 72 L68 69 L78 46', 8, 0.6));
 const button = (a, b, c) => svg(200, 140, ink(`<rect x="8" y="8" width="184" height="124" rx="40" fill="${c}"/>`) + `<rect x="12" y="12" width="176" height="100" rx="36" fill="${a}"/><rect x="26" y="20" width="148" height="28" rx="14" fill="${b}" fill-opacity=".8"/>`);
 const panel = (fill, edge) => svg(240, 240, ink(`<rect x="8" y="8" width="224" height="224" rx="48" fill="${edge}"/>`, 9) + `<rect x="26" y="26" width="188" height="188" rx="34" fill="${fill}"/>`);
 const windows = (x, y, cols, rows, seed) => { let s = ''; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s += `<rect x="${x + c * 58}" y="${y + r * 78}" width="34" height="48" rx="5" fill="${(r * 3 + c * 5 + seed) % 4 < 2 ? '#ffd27a' : '#46366b'}"/>`; return s; };
@@ -164,7 +164,7 @@ export const sprites = {
   steam: svg(160, 160, `<g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="13" stroke-linecap="round"><path d="M42 140 q-22 -30 0 -58 t0 -54"/><path d="M82 136 q-22 -30 0 -58 t0 -58"/><path d="M122 140 q-22 -30 0 -58 t0 -54"/></g>`),
   smoke: svg(200, 160, `<g fill="#3a3432" fill-opacity=".82"><circle cx="62" cy="104" r="36"/><circle cx="112" cy="86" r="46"/><circle cx="152" cy="112" r="30"/><circle cx="92" cy="50" r="30"/></g><g fill="#5c5350" fill-opacity=".8"><circle cx="104" cy="76" r="26"/><circle cx="60" cy="96" r="16"/></g>`),
   coin: svg(128, 128, coinArt),
-  star_on: star('#ffc22e', true), star_off: star('#b9a48f', false),
+  star_on: star('#ffc22e'),
   clock: svg(128, 128, ink(`<circle cx="64" cy="68" r="50" fill="#fffaf0"/><path d="M52 10 L76 10 M64 10 L64 18" /><path d="M64 68 L64 40 M64 68 L84 78" stroke-width="9"/>`)),
   flame: svg(128, 128, ink(`<path d="M64 10 Q74 36 94 52 Q112 70 104 94 Q94 120 64 120 Q32 120 24 92 Q20 70 38 54 Q40 70 50 70 Q48 36 64 10Z" fill="#ff7a2f"/>`) + `<path d="M64 64 Q84 82 80 98 Q76 112 64 112 Q50 112 48 98 Q48 82 64 64Z" fill="#ffd23f"/>`),
   up_stove: svg(200, 200, ink(`<rect x="22" y="42" width="156" height="140" rx="18" fill="#c8433a"/><rect x="14" y="24" width="172" height="34" rx="14" fill="#4b4f5c"/><rect x="46" y="92" width="108" height="70" rx="12" fill="#2b2523"/>`) + `<path d="M100 98 Q108 116 118 124 Q126 150 100 152 Q74 150 82 126 Q90 124 100 98Z" fill="#ff9d2f"/><g fill="#ffe2a8"><circle cx="58" cy="75" r="8"/><circle cx="100" cy="75" r="8"/><circle cx="142" cy="75" r="8"/></g>`),
@@ -188,6 +188,32 @@ sprites.music_off = symbol(notes + crossed);
 sprites.plus = symbol('<path d="M64 28 L64 100 M28 64 L100 64" stroke="#3b1f1a" stroke-width="30"/><path d="M64 28 L64 100 M28 64 L100 64" stroke="#fff" stroke-width="17"/>');
 sprites.close = symbol('<path d="M36 36 L92 92 M92 36 L36 92" stroke="#3b1f1a" stroke-width="28"/><path d="M36 36 L92 92 M92 36 L36 92" stroke="#fff" stroke-width="15"/>');
 sprites.ad = svg(128, 100, ink('<rect x="8" y="8" width="112" height="84" rx="18" fill="#4f7bd0"/><path d="M50 30 L86 50 L50 70Z" fill="#fff"/>', 6));
+// ---------- drinks, for higher chef levels ----------
+const ice = '<rect x="-34" y="-58" width="26" height="24" rx="6" fill="#fff" fill-opacity=".6" transform="rotate(-12 -21 -46)"/><rect x="6" y="-54" width="26" height="24" rx="6" fill="#fff" fill-opacity=".6" transform="rotate(14 19 -42)"/>';
+const cup = (drink, body, extra) => ink('<path d="M18 -40 L34 -104 L62 -112" fill="none" stroke-width="20"/>') + '<path d="M18 -40 L34 -104 L62 -112" fill="none" stroke="#ff6a5a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>' +
+  ink(`<path d="M-62 -54 L62 -54 L46 92 Q44 102 32 102 L-32 102 Q-44 102 -46 92Z" fill="${body}"/><ellipse cx="0" cy="-54" rx="62" ry="17" fill="${drink}"/>`) + extra;
+const cola = cup('#5b2d1c', '#7a3a22', `<g transform="translate(0 46)">${ice}</g><path d="M-56 4 L56 4 L50 52 L-50 52Z" fill="#fff3df"/><circle cx="0" cy="28" r="17" fill="#ffb02e"/>` + shine('M-44 -24 L-34 84', 9, 0.4));
+const berry = (x, y, s, r = 0) => at(x, y, s, ink('<path d="M0 52 Q-52 10 -40 -22 Q-22 -42 0 -26 Q22 -42 40 -22 Q52 10 0 52Z" fill="#e8364a"/><path d="M-30 -28 L0 -44 L30 -28 L10 -18 L0 -8 L-10 -18Z" fill="#4fae4a"/>', 7) + '<g fill="#ffe2a8"><ellipse cx="-16" cy="4" rx="3" ry="5"/><ellipse cx="14" cy="0" rx="3" ry="5"/><ellipse cx="0" cy="24" rx="3" ry="5"/></g>', r);
+const banana = (x, y, s, r = 0) => at(x, y, s, ink('<path d="M-70 -30 Q-40 40 60 24 Q76 20 74 34 Q40 76 -24 54 Q-72 34 -86 -22 Q-84 -38 -70 -30Z" fill="#ffd23f"/>', 7) + shine('M-62 4 Q-34 46 24 42', 7, 0.5), r);
+const smoothie = cup('#ff9fb4', '#ff7f9c', '<path d="M-58 -16 Q-30 -2 0 -16 T57 -16 L53 18 Q26 30 0 18 T-54 18Z" fill="#ffd9a0" fill-opacity=".75"/>' + shine('M-44 -24 L-34 84', 9, 0.5) + berry(-52, -62, 0.62, -14));
+const blender = svg(400, 300, shadow(200, 282, 110, 14) + ink('<path d="M122 210 L278 210 L296 270 Q298 284 284 284 L116 284 Q102 284 104 270Z" fill="#3aa6a0"/><rect x="132" y="192" width="136" height="26" rx="10" fill="#4b4f5c"/>') +
+  '<circle cx="200" cy="248" r="15" fill="#ffe2a8" stroke="#4a2018" stroke-width="6"/>' + `<path d="M126 34 L274 34 L258 194 L142 194Z" fill="#dff3fb" fill-opacity=".75" ${line(8)}/>` + ink('<rect x="116" y="14" width="168" height="26" rx="12" fill="#4b4f5c"/>') + shine('M146 56 L156 172', 10, 0.8));
+const drinkTray = (edge, top) => svg(300, 170, shadow(150, 134, 124, 18) + ink(`<rect x="22" y="88" width="256" height="50" rx="24" fill="${edge}"/><ellipse cx="150" cy="92" rx="128" ry="42" fill="${top}"/>`) + `<ellipse cx="150" cy="90" rx="62" ry="20" fill="${edge}" fill-opacity=".55"/>`);
+Object.assign(sprites, {
+  blender, tray_cola: drinkTray('#b5362f', '#e8645a'), tray_smoothie: drinkTray('#6b4fb0', '#a58be6'),
+  dish_cola: item(cola, 0.98), dish_smoothie: item(smoothie, 0.98),
+  fruit_raw: item(banana(8, 20, 0.95) + berry(-30, -36, 0.8, -12) + berry(38, -26, 0.8, 14)),
+  fruit_cooked: item('<path d="M-70 -50 Q-35 -70 0 -50 T70 -50 L56 92 L-56 92Z" fill="#ff7f9c" stroke="#4a2018" stroke-width="7" stroke-linejoin="round"/><path d="M-66 -6 Q-30 12 0 -6 T66 -6 L62 26 Q30 42 0 26 T-62 26Z" fill="#ffd9a0" fill-opacity=".8"/><g fill="#fff" fill-opacity=".7"><circle cx="-30" cy="-32" r="7"/><circle cx="22" cy="-36" r="5"/><circle cx="36" cy="58" r="6"/></g>'),
+  crate_cola: svg(280, 220, shadow(140, 206, 118, 12) + ink('<rect x="24" y="8" width="232" height="204" rx="22" fill="#d8433a"/><rect x="44" y="72" width="192" height="62" rx="10" fill="#3a2523"/>') +
+    '<rect x="40" y="22" width="200" height="38" rx="14" fill="#fff3df"/><circle cx="76" cy="41" r="11" fill="#7a3a22"/><circle cx="140" cy="41" r="11" fill="#7a3a22"/><circle cx="204" cy="41" r="11" fill="#7a3a22"/>' +
+    ink('<path d="M84 68 L112 68 L106 92 L90 92Z" fill="#cdd6e4"/><path d="M168 68 L196 68 L190 92 L174 92Z" fill="#cdd6e4"/>', 6) + `<path d="M98 94 L98 128 M182 94 L182 128" stroke="#a8603c" stroke-width="8" stroke-linecap="round"/>`),
+  crate_fruit: basket(banana(98, 84, 0.72, -10) + berry(206, 88, 0.82, 10) + berry(150, 70, 0.9, -6)),
+  up_pan: svg(200, 200, ink('<path d="M128 112 L182 168" stroke-width="30"/>') + '<path d="M130 114 L180 166" stroke="#8a4b22" stroke-width="16" stroke-linecap="round"/>' + ink('<circle cx="84" cy="80" r="66" fill="#5d687c"/><circle cx="84" cy="80" r="48" fill="#39414f"/>') + at(84, 78, 0.42, patty('cooked'))),
+  up_fresh: svg(200, 200, ink('<path d="M62 60 Q40 20 70 22 Q84 4 102 24 Q130 12 128 46 L120 100 L66 100Z" fill="#6cc04a"/><circle cx="66" cy="92" r="32" fill="#e8473f"/><path d="M118 110 L172 34 Q186 44 180 62 L146 120Z" fill="#ff9d2f"/><path d="M172 38 L176 12 M174 36 L192 20" stroke-width="9" fill="none"/>') +
+    ink('<path d="M18 104 L182 104 L164 184 Q162 190 152 190 L48 190 Q38 190 36 184Z" fill="#b87432"/><rect x="10" y="94" width="180" height="24" rx="12" fill="#e8a854"/>') + '<path d="M40 138 L160 138 M46 160 L154 160" stroke="#efb767" stroke-width="9" stroke-linecap="round" stroke-dasharray="18 14"/>'),
+  lock: svg(128, 128, ink('<path d="M40 62 L40 44 Q40 18 64 18 Q88 18 88 44 L88 62" fill="none" stroke-width="20"/>') + '<path d="M40 62 L40 44 Q40 18 64 18 Q88 18 88 44 L88 62" fill="none" stroke="#cdd6e4" stroke-width="9"/>' + ink('<rect x="24" y="56" width="80" height="60" rx="14" fill="#ffc22e"/>') + `<circle cx="64" cy="80" r="8" fill="${O}"/><path d="M64 82 L64 98" stroke="${O}" stroke-width="7" stroke-linecap="round"/>`),
+  menu: symbol('<rect x="30" y="18" width="68" height="92" rx="10" fill="#fff"/><path d="M44 42 L84 42 M44 62 L84 62 M44 82 L70 82" stroke="#cc6a12" stroke-width="8"/>'),
+});
 // Coin packs, named like the products in the app store.
 const coinAt = (x, y, s = 0.8) => at(x, y, s, `<g transform="translate(-64 -64)">${coinArt}</g>`);
 sprites.coins_small = svg(260, 220, shadow(130, 186, 90, 14) + coinAt(88, 136) + coinAt(172, 136) + coinAt(130, 92));
