@@ -12,7 +12,7 @@ namespace SizzleStreet.Core.Tests
         /// <summary>Plays a shift like an unhurried person: one tap every 1.2 seconds.</summary>
         internal static Shift Play(PlayerProgress progress, int seed, double secondsPerTap = 1.2)
         {
-            var shift = new Shift(extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent);
+            var shift = new Shift(extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent, tipMultiplier: progress.Shop.TipMultiplier);
             var kitchen = new Kitchen(progress.Menu, progress.Shop);
             var arrivals = new CustomerArrivals(progress.Menu, seed, progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(progress.ChefLevel));
             while (!shift.IsOver)

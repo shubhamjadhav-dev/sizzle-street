@@ -23,7 +23,7 @@ namespace SizzleStreet.Core.Tests
         {
             var shop = new PlayerProgress().Shop;
             foreach (var id in shop.IdsFor(Currency.Diamonds))
-                Assert.That(DiamondPack.All[0].Diamonds, Is.GreaterThan(shop.GetNextCost(id)), id);
+                Assert.That(DiamondPack.All[0].Diamonds, Is.GreaterThan(shop.GetNextCost(id)!.Value), id);
         }
 
         [Test]

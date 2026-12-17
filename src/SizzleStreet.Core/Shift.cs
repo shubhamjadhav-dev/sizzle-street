@@ -11,15 +11,21 @@ namespace SizzleStreet.Core
         public const double DefaultSeconds = 90;
 
         private readonly List<Customer> _customers = new List<Customer>();
-        private readonly int _extraPerDish;
+        private readonly int _extraPerDish, _extraPercent, _tipMultiplier;
 
         /// <param name="extraPerDish">Coins added to every dish, from the Fresh Ingredients upgrade.</param>
-        public Shift(double seconds = DefaultSeconds, int extraPerDish = 0)
+        /// <param name="extraPercent">Raises everything a dish pays, from the Golden Plates upgrade.</param>
+        /// <param name="tipMultiplier">2 doubles the tips, from the VIP Lounge upgrade.</param>
+        public Shift(double seconds = DefaultSeconds, int extraPerDish = 0, int extraPercent = 0, int tipMultiplier = 1)
         {
             if (!(seconds > 0) || double.IsInfinity(seconds)) throw new ArgumentOutOfRangeException(nameof(seconds));
             if (extraPerDish < 0) throw new ArgumentOutOfRangeException(nameof(extraPerDish));
+            if (extraPercent < 0) throw new ArgumentOutOfRangeException(nameof(extraPercent));
+            if (tipMultiplier < 1) throw new ArgumentOutOfRangeException(nameof(tipMultiplier));
             TimeRemaining = seconds;
             _extraPerDish = extraPerDish;
+            _extraPercent = extraPercent;
+            _tipMultiplier = tipMultiplier;
         }
 
         public bool IsOver { get; private set; }
@@ -95,7 +101,8 @@ namespace SizzleStreet.Core
 
         private int HandOver(Customer customer, ServingTray tray)
         {
-            var coins = Payout.Calculate(tray.Dish.Price, customer.PatienceRatio, Combo) + _extraPerDish;
+            var coins = Payout.Calculate(tray.Dish.Price, customer.PatienceRatio, Combo, _tipMultiplier) + _extraPerDish;
+            coins += (coins * _extraPercent + 99) / 100; // rounded up
             customer.Deliver(tray.Dish);
             tray.Clear();
             EarnedCoins += coins;

@@ -27,8 +27,9 @@ namespace SizzleStreet.Core
             AppendLine(body, "version", Version);
             AppendLine(body, "xp", progress.Xp);
             AppendLine(body, "coins", progress.Wallet.Coins);
+            AppendLine(body, "diamonds", progress.Wallet.Diamonds);
             AppendLine(body, "tutorial", progress.TutorialSeen ? 1 : 0);
-            AppendLine(body, "freecoins", progress.FreeCoinsAvailable ? 1 : 0);
+            AppendLine(body, "freediamonds", progress.FreeDiamondsAvailable ? 1 : 0);
             foreach (var id in progress.DishesOff) AppendLine(body, DishOffPrefix + id, 1);
             foreach (var id in progress.Shop.Ids) AppendLine(body, UpgradePrefix + id, progress.Shop.GetLevel(id));
             for (var i = 0; i < progress.DeliveredPurchases.Count; i++) AppendLine(body, PurchasePrefix + progress.DeliveredPurchases[i], i);
@@ -91,11 +92,12 @@ namespace SizzleStreet.Core
                 if (pair.Key.StartsWith(UpgradePrefix, StringComparison.Ordinal)) upgrades.Add(pair.Key.Substring(UpgradePrefix.Length), pair.Value);
             // The oldest saves do not say whether the tutorial was seen: only someone who never won a level needs it.
             var tutorialSeen = values.TryGetValue("tutorial", out var seen) ? seen > 0 : xp > 0;
-            var freeCoins = !values.TryGetValue("freecoins", out var free) || free > 0;
+            var diamonds = values.TryGetValue("diamonds", out var saved) ? saved : 0;
+            var freeDiamonds = !values.TryGetValue("freediamonds", out var free) || free > 0;
             var dishesOff = values.Keys.Where(k => k.StartsWith(DishOffPrefix, StringComparison.Ordinal)).Select(k => k.Substring(DishOffPrefix.Length));
             var purchases = values.Where(v => v.Key.StartsWith(PurchasePrefix, StringComparison.Ordinal))
                 .OrderBy(v => v.Value).Select(v => v.Key.Substring(PurchasePrefix.Length));
-            return new PlayerProgress(xp, coins, upgrades, tutorialSeen, purchases, freeCoins, dishesOff);
+            return new PlayerProgress(xp, coins, upgrades, tutorialSeen, purchases, freeDiamonds, dishesOff, diamonds);
         }
 
         private static bool TryReadXp(IReadOnlyDictionary<string, int> values, int version, out int xp)

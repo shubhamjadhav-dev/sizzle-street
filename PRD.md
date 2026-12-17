@@ -28,7 +28,7 @@ progression comes from coins and experience earned in the kitchen, and failure i
 4. **Shifts** — the player opens the kitchen for 90 seconds and keeps everything they earn. There is no goal to miss and nothing to lose.
 5. **Chef level** — every dish served gives experience (XP). A higher chef level unlocks new food: burger and fries from the start, hot dog at level 2, cola at level 3, smoothie at level 5. The kitchen grows with it.
 6. **Kitchen upgrades** — spend coins between shifts: Faster Stove (cooks faster), Comfy Chairs (more patience), Sturdy Pans (food burns later), Fresh Ingredients (more coins per dish). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
-7. **Elite upgrades** — four strong upgrades bought with diamonds: Smart Stove (food goes to its place by itself and never burns), Turbo Stove (cooks twice as fast), VIP Lounge (customers wait twice as long), Golden Plates (50% more coins).
+7. **Elite upgrades** — four strong upgrades bought with diamonds: Smart Stove (food goes to its place by itself and never burns), Double Stove (everything cooked or blended makes two), VIP Lounge (customers wait twice as long and tip double), Golden Plates (50% more coins).
 8. **Own menu** — the player chooses which unlocked dishes the restaurant sells. Customers only order those.
 
 ### Earning money (D-008, D-015)

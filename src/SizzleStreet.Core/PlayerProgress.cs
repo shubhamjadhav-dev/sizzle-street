@@ -9,8 +9,8 @@ namespace SizzleStreet.Core
     /// <summary>Everything a player keeps between shifts and between sessions.</summary>
     public sealed class PlayerProgress
     {
-        /// <summary>Coins for the "Free coins" ad, once per shift.</summary>
-        public const int FreeCoins = 25;
+        /// <summary>Diamonds for the "Free diamonds" ad, once per shift: few, but enough for an elite upgrade in the end.</summary>
+        public const int FreeDiamonds = 2;
 
         /// <summary>The bonus ad adds one part in four of what the shift earned: helpful, but never more important than cooking.</summary>
         private const int BonusShare = 4, SmallestBonus = 10;
@@ -25,15 +25,15 @@ namespace SizzleStreet.Core
         public PlayerProgress() : this(0, 0, new Dictionary<string, int>()) { }
 
         public PlayerProgress(int xp, int coins, IReadOnlyDictionary<string, int> upgradeLevels, bool tutorialSeen = false,
-            IEnumerable<string>? deliveredPurchases = null, bool freeCoinsAvailable = true, IEnumerable<string>? dishesOff = null)
+            IEnumerable<string>? deliveredPurchases = null, bool freeDiamondsAvailable = true, IEnumerable<string>? dishesOff = null, int diamonds = 0)
         {
             if (xp < 0) throw new ArgumentOutOfRangeException(nameof(xp));
             if (upgradeLevels is null) throw new ArgumentNullException(nameof(upgradeLevels));
             Xp = xp;
-            Wallet = new Wallet(coins);
+            Wallet = new Wallet(coins, diamonds);
             Shop = UpgradeShop.CreateDefault(upgradeLevels);
             TutorialSeen = tutorialSeen;
-            FreeCoinsAvailable = freeCoinsAvailable;
+            FreeDiamondsAvailable = freeDiamondsAvailable;
             _deliveredPurchases = deliveredPurchases?.ToList() ?? new List<string>();
             _dishesOff = new HashSet<string>(dishesOff ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
             if (Menu.Count == 0) _dishesOff.Clear();
@@ -60,8 +60,11 @@ namespace SizzleStreet.Core
         /// <summary>Coins the bonus ad adds for the shift that just ended; 0 if there is nothing to claim.</summary>
         public int BonusReward { get; private set; }
 
-        /// <summary>False after the "Free coins" ad, until the next shift is finished.</summary>
-        public bool FreeCoinsAvailable { get; private set; }
+        /// <summary>False after the "Free diamonds" ad, until the next shift is finished.</summary>
+        public bool FreeDiamondsAvailable { get; private set; }
+
+        /// <summary>Diamonds still missing to own every elite upgrade. At 0 there is nothing to buy more of them for.</summary>
+        public int DiamondsNeeded => Math.Max(0, Shop.IdsFor(Currency.Diamonds).Sum(id => Shop.GetNextCost(id) ?? 0) - Wallet.Diamonds);
 
         /// <summary>Fingerprints of the purchases already paid out, oldest first.</summary>
         public IReadOnlyList<string> DeliveredPurchases => _deliveredPurchases;
@@ -96,7 +99,7 @@ namespace SizzleStreet.Core
             Wallet.Add(shift.EarnedCoins);
             Xp = (int)Math.Min(int.MaxValue, (long)Xp + shift.EarnedXp);
             BonusReward = shift.EarnedCoins == 0 ? 0 : Math.Max(SmallestBonus, (shift.EarnedCoins + BonusShare - 1) / BonusShare);
-            FreeCoinsAvailable = true;
+            FreeDiamondsAvailable = true;
             return locked.Where(IsUnlocked).ToList();
         }
 
@@ -109,27 +112,27 @@ namespace SizzleStreet.Core
             return coins;
         }
 
-        /// <summary>Pays out the "Free coins" ad, once per shift. Returns the coins added.</summary>
-        public int ClaimFreeCoins()
+        /// <summary>Pays out the "Free diamonds" ad, once per shift. Returns the diamonds added.</summary>
+        public int ClaimFreeDiamonds()
         {
-            if (!FreeCoinsAvailable) return 0;
-            FreeCoinsAvailable = false;
-            Wallet.Add(FreeCoins);
-            return FreeCoins;
+            if (!FreeDiamondsAvailable) return 0;
+            FreeDiamondsAvailable = false;
+            Wallet.AddDiamonds(FreeDiamonds);
+            return FreeDiamonds;
         }
 
         /// <summary>
-        /// Pays out a coin pack that the store says was paid for. The same purchase can be reported more than once
+        /// Pays out a diamond pack that the store says was paid for. The same purchase can be reported more than once
         /// (after a crash, for example) and is paid out only the first time. Save before confirming it to the store.
         /// </summary>
         public DeliveryOutcome Deliver(string productId, string transactionId)
         {
             if (string.IsNullOrWhiteSpace(transactionId)) throw new ArgumentException("Transaction id is required.", nameof(transactionId));
-            var pack = CoinPack.All.FirstOrDefault(p => p.Id == productId);
+            var pack = DiamondPack.All.FirstOrDefault(p => p.Id == productId);
             if (pack is null) return DeliveryOutcome.UnknownProduct;
             var fingerprint = Fnv.Hash64(transactionId).ToString("x16", CultureInfo.InvariantCulture);
             if (_deliveredPurchases.Contains(fingerprint)) return DeliveryOutcome.AlreadyDelivered;
-            Wallet.Add(pack.Coins);
+            Wallet.AddDiamonds(pack.Diamonds);
             _deliveredPurchases.Add(fingerprint);
             if (_deliveredPurchases.Count > RememberedPurchases) _deliveredPurchases.RemoveAt(0);
             return DeliveryOutcome.Delivered;

@@ -55,7 +55,7 @@ namespace SizzleStreet.Core.Tests
         {
             var shop = UpgradeShop.CreateDefault();
             Assert.That(shop.IdsFor(Currency.Coins), Is.EqualTo(new[] { UpgradeIds.FasterStove, UpgradeIds.ComfyChairs, UpgradeIds.SturdyPans, UpgradeIds.FreshIngredients }));
-            Assert.That(shop.IdsFor(Currency.Diamonds), Is.EqualTo(new[] { UpgradeIds.SmartStove, UpgradeIds.TurboStove, UpgradeIds.VipLounge, UpgradeIds.GoldenPlates }));
+            Assert.That(shop.IdsFor(Currency.Diamonds), Is.EqualTo(new[] { UpgradeIds.SmartStove, UpgradeIds.DoubleStove, UpgradeIds.VipLounge, UpgradeIds.GoldenPlates }));
         }
 
         [Test]
@@ -80,7 +80,9 @@ namespace SizzleStreet.Core.Tests
             }
             kitchen.Tick(1000);
             Assert.That(kitchen.Stations[0].State, Is.EqualTo(StationState.Ready)); // it never burns
-            kitchen.Counter.Trays[0].Clear();
+            var shift = new Shift();
+            shift.AddCustomer(new Customer("c", Only("fries"), 20));
+            shift.Serve(kitchen.Counter.Trays[0]);
             Assert.That(kitchen.Tick(0.1), Is.EqualTo(1));
             Assert.That(kitchen.Counter.Trays.All(t => t.IsFinished), Is.True);
         }
@@ -95,10 +97,25 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
-        public void TurboStove_DoublesTheSpeedOnTopOfFasterStove()
+        public void DoubleStove_OneCookFillsTwoPlaces()
         {
-            Assert.That(With(UpgradeIds.TurboStove).CookSpeedMultiplier, Is.EqualTo(2).Within(1e-9));
-            Assert.That(With(UpgradeIds.TurboStove, UpgradeIds.FasterStove).CookSpeedMultiplier, Is.EqualTo(2.5).Within(1e-9));
+            var kitchen = new Kitchen(Only("fries"), With(UpgradeIds.DoubleStove));
+            kitchen.Take("fries");
+            kitchen.Tick(4);
+            Assert.That(kitchen.Collect(0).Success, Is.True);
+            Assert.That(kitchen.Counter.Trays.Count(t => t.IsFinished), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void DoubleStove_RoomForOne_GivesOne()
+        {
+            var kitchen = new Kitchen(Only("fries"), With(UpgradeIds.DoubleStove));
+            kitchen.Counter.Place("fries");
+            kitchen.Take("fries");
+            kitchen.Tick(4);
+            Assert.That(kitchen.Collect(0).Success, Is.True);
+            Assert.That(kitchen.Counter.Trays.All(t => t.IsFinished), Is.True);
+            Assert.That(kitchen.Stations[0].State, Is.EqualTo(StationState.Empty));
         }
 
         [Test]
@@ -106,6 +123,14 @@ namespace SizzleStreet.Core.Tests
         {
             Assert.That(With(UpgradeIds.VipLounge).PatienceMultiplier, Is.EqualTo(2).Within(1e-9));
             Assert.That(With(UpgradeIds.VipLounge, UpgradeIds.ComfyChairs).PatienceMultiplier, Is.EqualTo(2.4).Within(1e-9));
+        }
+
+        [Test]
+        public void VipLounge_DoublesTheTipOnly()
+        {
+            Assert.That(UpgradeShop.CreateDefault().TipMultiplier, Is.EqualTo(1));
+            Assert.That(With(UpgradeIds.VipLounge).TipMultiplier, Is.EqualTo(2));
+            Assert.That(Payout.Calculate(10, 1.0, 3, tipMultiplier: 2), Is.EqualTo(10 + 2 * 5 + 3));
         }
 
         [Test]
@@ -131,7 +156,7 @@ namespace SizzleStreet.Core.Tests
         }
 
         [TestCase(UpgradeIds.SmartStove)]
-        [TestCase(UpgradeIds.TurboStove)]
+        [TestCase(UpgradeIds.DoubleStove)]
         [TestCase(UpgradeIds.VipLounge)]
         [TestCase(UpgradeIds.GoldenPlates)]
         public void EveryElite_MakesAClearDifference(string id) // players pay for these

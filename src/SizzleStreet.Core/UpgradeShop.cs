@@ -6,6 +6,8 @@ namespace SizzleStreet.Core
 {
     public sealed class UpgradeShop
     {
+        private const int ElitePrice = 80;
+
         private readonly Dictionary<string, UpgradeDefinition> _definitions = new Dictionary<string, UpgradeDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _levels = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly List<UpgradeDefinition> _order = new List<UpgradeDefinition>();
@@ -35,6 +37,10 @@ namespace SizzleStreet.Core
                 new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200, 400, 750 }),
                 new UpgradeDefinition(UpgradeIds.SturdyPans, new[] { 60, 140, 280, 500, 850 }),
                 new UpgradeDefinition(UpgradeIds.FreshIngredients, new[] { 80, 200, 400, 700, 1200 }),
+                Elite(UpgradeIds.SmartStove),
+                Elite(UpgradeIds.DoubleStove),
+                Elite(UpgradeIds.VipLounge),
+                Elite(UpgradeIds.GoldenPlates),
             });
             foreach (var pair in levels)
             {
@@ -44,20 +50,37 @@ namespace SizzleStreet.Core
             return shop;
         }
 
+        private static UpgradeDefinition Elite(string id) => new UpgradeDefinition(id, new[] { ElitePrice }, Currency.Diamonds);
+
+        /// <summary>The upgrades sold for one currency, in shop order.</summary>
+        public IEnumerable<string> IdsFor(Currency currency) { foreach (var d in _order) if (d.Currency == currency) yield return d.Id; }
+
         /// <summary>Every upgrade on sale, in shop order.</summary>
         public IEnumerable<string> Ids { get { foreach (var d in _order) yield return d.Id; } }
 
         /// <summary>+25% cook speed per Faster Stove level.</summary>
         public double CookSpeedMultiplier => 1.0 + 0.25 * GetLevel(UpgradeIds.FasterStove);
 
-        /// <summary>+20% customer patience per Comfy Chairs level.</summary>
-        public double PatienceMultiplier => 1.0 + 0.2 * GetLevel(UpgradeIds.ComfyChairs);
+        /// <summary>+20% customer patience per Comfy Chairs level; the VIP Lounge doubles it.</summary>
+        public double PatienceMultiplier => (1.0 + 0.2 * GetLevel(UpgradeIds.ComfyChairs)) * (1 + GetLevel(UpgradeIds.VipLounge));
 
         /// <summary>+25% time before food burns per Sturdy Pans level.</summary>
         public double BurnTimeMultiplier => 1.0 + 0.25 * GetLevel(UpgradeIds.SturdyPans);
 
         /// <summary>+1 coin for every dish per Fresh Ingredients level.</summary>
         public int ExtraPerDish => GetLevel(UpgradeIds.FreshIngredients);
+
+        /// <summary>The Golden Plates raise everything a dish pays by this many percent.</summary>
+        public int ExtraPercent => 50 * GetLevel(UpgradeIds.GoldenPlates);
+
+        /// <summary>The VIP Lounge doubles the tips.</summary>
+        public int TipMultiplier => 1 + GetLevel(UpgradeIds.VipLounge);
+
+        /// <summary>With the Double Stove, everything that is cooked or blended makes two.</summary>
+        public int PortionsPerCook => 1 + GetLevel(UpgradeIds.DoubleStove);
+
+        /// <summary>With the Smart Stove, finished food goes to its place by itself and never burns.</summary>
+        public bool MovesFoodByItself => GetLevel(UpgradeIds.SmartStove) > 0;
 
         public int GetLevel(string upgradeId) => upgradeId != null && _levels.TryGetValue(upgradeId, out var level) ? level : 0;
 
@@ -77,7 +100,12 @@ namespace SizzleStreet.Core
 
             var current = _levels[upgradeId];
             if (current >= definition.MaxLevel) return PurchaseResult.Fail(PurchaseError.MaxLevelReached);
-            if (!wallet.TrySpend(definition.CostPerLevel[current])) return PurchaseResult.Fail(PurchaseError.InsufficientCoins);
+            var cost = definition.CostPerLevel[current];
+            if (definition.Currency == Currency.Diamonds)
+            {
+                if (!wallet.TrySpendDiamonds(cost)) return PurchaseResult.Fail(PurchaseError.InsufficientDiamonds);
+            }
+            else if (!wallet.TrySpend(cost)) return PurchaseResult.Fail(PurchaseError.InsufficientCoins);
 
             _levels[upgradeId] = current + 1;
             return PurchaseResult.Ok(current + 1);

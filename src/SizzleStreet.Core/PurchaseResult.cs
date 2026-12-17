@@ -1,7 +1,7 @@
 #nullable enable
 namespace SizzleStreet.Core
 {
-    public enum PurchaseError { None, UnknownUpgrade, MaxLevelReached, InsufficientCoins }
+    public enum PurchaseError { None, UnknownUpgrade, MaxLevelReached, InsufficientCoins, InsufficientDiamonds }
 
     public readonly struct PurchaseResult
     {

@@ -10,12 +10,17 @@ namespace SizzleStreet.Core
     {
         private const int PlacesPerDish = 2;
 
+        private readonly bool _movesFoodByItself;
+        private readonly int _portionsPerCook;
+
         public Kitchen(IReadOnlyList<Recipe> menu, UpgradeShop upgrades)
         {
             if (menu is null) throw new ArgumentNullException(nameof(menu));
             if (upgrades is null) throw new ArgumentNullException(nameof(upgrades));
             if (menu.Count == 0) throw new ArgumentException("The menu needs at least one dish.", nameof(menu));
             Menu = menu;
+            _movesFoodByItself = upgrades.MovesFoodByItself;
+            _portionsPerCook = upgrades.PortionsPerCook;
             Pantry = menu.SelectMany(dish => dish.Ingredients).Distinct().ToList().AsReadOnly();
             Counter = new ServingCounter(menu.SelectMany(dish => Enumerable.Range(0, PlacesPerDish).Select(_ => new ServingTray(dish))));
             Stations = CreateStations(upgrades).Where(s => Pantry.Any(item => Fits(s, item))).ToList().AsReadOnly();
@@ -29,9 +34,16 @@ namespace SizzleStreet.Core
         public IReadOnlyList<CookingStation> Stations { get; }
         public ServingCounter Counter { get; }
 
-        public void Tick(double deltaSeconds)
+        /// <summary>Lets the food cook. Returns how many pieces the Smart Stove moved to their places.</summary>
+        public int Tick(double deltaSeconds)
         {
-            foreach (var station in Stations) station.Tick(deltaSeconds);
+            var moved = 0;
+            for (var i = 0; i < Stations.Count; i++)
+            {
+                Stations[i].Tick(deltaSeconds);
+                if (_movesFoodByItself && Stations[i].State == StationState.Ready && Collect(i).Success) moved++;
+            }
+            return moved;
         }
 
         /// <summary>Takes an ingredient: onto a free station if it must be prepared, otherwise straight to its place.</summary>
@@ -44,24 +56,31 @@ namespace SizzleStreet.Core
             return station is null ? StationResult.Fail(StationError.StationBusy) : station.Start(item);
         }
 
-        /// <summary>Moves ready food to its place. Without a free place it stays where it is; burnt food is thrown away.</summary>
+        /// <summary>Moves ready food to its place; with the Double Stove also a second portion, if there is room. Without a free place it stays where it is; burnt food is thrown away.</summary>
         public StationResult Collect(int stationIndex)
         {
             var station = Stations[stationIndex];
             if (station.State == StationState.Ready && !Counter.HasRoomFor(station.Item!)) return StationResult.Fail(StationError.NoRoom);
             var result = station.Collect();
-            if (result.Success) Counter.Place(result.Item!);
+            if (result.Success)
+                for (var i = 0; i < _portionsPerCook; i++) Counter.Place(result.Item!);
             if (result.Error == StationError.Burnt) station.Discard();
             return result;
         }
 
-        private static IEnumerable<CookingStation> CreateStations(UpgradeShop upgrades) => new[]
+        private static IEnumerable<CookingStation> CreateStations(UpgradeShop upgrades)
         {
-            new CookingStation("grill-1", cookSeconds: 3, burnAfterSeconds: 4 * upgrades.BurnTimeMultiplier),
-            new CookingStation("grill-2", cookSeconds: 3, burnAfterSeconds: 4 * upgrades.BurnTimeMultiplier),
-            new CookingStation("fryer", cookSeconds: 4, burnAfterSeconds: 5 * upgrades.BurnTimeMultiplier),
-            new CookingStation("blender", cookSeconds: 5),
-        };
+            CookingStation Hot(string id, double cookSeconds, double burnAfterSeconds) => upgrades.MovesFoodByItself
+                ? new CookingStation(id, cookSeconds)
+                : new CookingStation(id, cookSeconds, burnAfterSeconds * upgrades.BurnTimeMultiplier);
+            return new[]
+            {
+                Hot("grill-1", cookSeconds: 3, burnAfterSeconds: 4),
+                Hot("grill-2", cookSeconds: 3, burnAfterSeconds: 4),
+                Hot("fryer", cookSeconds: 4, burnAfterSeconds: 5),
+                new CookingStation("blender", cookSeconds: 5),
+            };
+        }
 
         /// <summary>A station id is its kind, with a number behind it if there is more than one.</summary>
         private static bool Fits(CookingStation station, string item) => station.Id.Split('-')[0] == KitchenRules.StationFor(item);
