@@ -31,8 +31,10 @@ namespace SizzleStreet.Core
             if (levels is null) throw new ArgumentNullException(nameof(levels));
             var shop = new UpgradeShop(new[]
             {
-                new UpgradeDefinition(UpgradeIds.FasterStove, new[] { 50, 120, 250 }),
-                new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200 }),
+                new UpgradeDefinition(UpgradeIds.FasterStove, new[] { 50, 120, 250, 500, 900 }),
+                new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200, 400, 750 }),
+                new UpgradeDefinition(UpgradeIds.SturdyPans, new[] { 60, 140, 280, 500, 850 }),
+                new UpgradeDefinition(UpgradeIds.FreshIngredients, new[] { 80, 200, 400, 700, 1200 }),
             });
             foreach (var pair in levels)
             {
@@ -50,6 +52,12 @@ namespace SizzleStreet.Core
 
         /// <summary>+20% customer patience per Comfy Chairs level.</summary>
         public double PatienceMultiplier => 1.0 + 0.2 * GetLevel(UpgradeIds.ComfyChairs);
+
+        /// <summary>+25% time before food burns per Sturdy Pans level.</summary>
+        public double BurnTimeMultiplier => 1.0 + 0.25 * GetLevel(UpgradeIds.SturdyPans);
+
+        /// <summary>+1 coin for every dish per Fresh Ingredients level.</summary>
+        public int ExtraPerDish => GetLevel(UpgradeIds.FreshIngredients);
 
         public int GetLevel(string upgradeId) => upgradeId != null && _levels.TryGetValue(upgradeId, out var level) ? level : 0;
 

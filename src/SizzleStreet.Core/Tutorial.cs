@@ -12,21 +12,20 @@ namespace SizzleStreet.Core
     {
         public Tutorial()
         {
-            Level = LevelRules.CreateLevel(1);
-            Stations = LevelRules.CreateStations(cookSpeedMultiplier: 1);
-            Customer = Level.AddCustomer(new Customer("tutorial", LevelRules.Menu.Where(r => r.Id == "burger"), patienceSeconds: 25));
+            var menu = KitchenRules.Dishes.Where(d => d.UnlockLevel == 1).ToList();
+            Kitchen = new Kitchen(menu, UpgradeShop.CreateDefault());
+            Customer = Shift.AddCustomer(new Customer("tutorial", menu.Where(r => r.Id == "burger"), patienceSeconds: 25));
         }
 
         public TutorialStep Step { get; private set; } = TutorialStep.CookPatty;
-        public Level Level { get; }
-        public CookingStation[] Stations { get; }
+        public Shift Shift { get; } = new Shift();
+        public Kitchen Kitchen { get; }
         public Customer Customer { get; }
-        public ServingCounter Counter { get; } = LevelRules.CreateCounter();
 
         public void Tick(double deltaSeconds)
         {
             TimeMath.ValidateDelta(deltaSeconds, nameof(deltaSeconds));
-            var grill = Stations[0];
+            var grill = Kitchen.Stations[0];
             if (Step != TutorialStep.WaitUntilReady) return;
             // Small steps, so that one very long frame cannot carry the patty from raw straight to burnt.
             const double step = 0.5;
@@ -40,14 +39,14 @@ namespace SizzleStreet.Core
 
         public bool TapPantry(string item)
         {
-            if (Step == TutorialStep.CookPatty && item == "patty" && Stations[0].Start(item).Success)
+            if (Step == TutorialStep.CookPatty && item == "patty" && Kitchen.Take(item).Success)
             {
                 Step = TutorialStep.WaitUntilReady;
                 return true;
             }
             if (Step == TutorialStep.AddBun && item == "bun")
             {
-                Counter.Place(item);
+                Kitchen.Take(item);
                 Step = TutorialStep.Serve;
                 return true;
             }
@@ -57,16 +56,14 @@ namespace SizzleStreet.Core
         public bool TapStation(int index)
         {
             if (Step != TutorialStep.TakePatty || index != 0) return false;
-            var result = Stations[0].Collect();
-            if (!result.Success || result.Item is null) return false;
-            Counter.Place(result.Item);
+            if (!Kitchen.Collect(0).Success) return false;
             Step = TutorialStep.AddBun;
             return true;
         }
 
         public bool Serve()
         {
-            if (Step != TutorialStep.Serve || !Level.ServeAll(Customer, Counter.Trays).Success) return false;
+            if (Step != TutorialStep.Serve || !Shift.ServeAll(Customer, Kitchen.Counter.Trays).Success) return false;
             Step = TutorialStep.Finished;
             return true;
         }

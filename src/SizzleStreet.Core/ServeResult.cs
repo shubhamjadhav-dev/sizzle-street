@@ -1,7 +1,7 @@
 #nullable enable
 namespace SizzleStreet.Core
 {
-    public enum ServeError { None, LevelOver, UnknownCustomer, CustomerGone, AlreadyServed, NotFinished, NobodyWants }
+    public enum ServeError { None, ShiftOver, UnknownCustomer, CustomerGone, AlreadyServed, NotFinished, NobodyWants }
 
     public readonly struct ServeResult
     {
