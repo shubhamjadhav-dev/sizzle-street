@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using SizzleStreet.Core;
@@ -9,21 +10,42 @@ namespace SizzleStreet.Core.Tests
     // UC-5: Keep progress between sessions
     public class SaveFileTests
     {
-        private static PlayerProgress Sample(int level = 7, int coins = 123) =>
-            new PlayerProgress(level, coins, new Dictionary<string, int> { [UpgradeIds.FasterStove] = 2, [UpgradeIds.ComfyChairs] = 1 });
-
-        private static string Saved(int level = 7, int coins = 123) => SaveFile.Write(Sample(level, coins));
+        private static string Saved(int xp = 700, int coins = 123) => SaveFile.Write(
+            new PlayerProgress(xp, coins, new Dictionary<string, int> { [UpgradeIds.FasterStove] = 2, [UpgradeIds.ComfyChairs] = 1 }, dishesOff: new[] { "fries" }));
 
         [Test]
         public void Load_WhatWasWritten_RestoresEverything()
         {
             var result = SaveFile.Load(Saved(), null);
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.Loaded));
-            Assert.That(result.Progress.LevelNumber, Is.EqualTo(7));
+            Assert.That(result.Progress.Xp, Is.EqualTo(700));
             Assert.That(result.Progress.Wallet.Coins, Is.EqualTo(123));
             Assert.That(result.Progress.Shop.GetLevel(UpgradeIds.FasterStove), Is.EqualTo(2));
             Assert.That(result.Progress.Shop.GetLevel(UpgradeIds.ComfyChairs), Is.EqualTo(1));
+            Assert.That(result.Progress.Menu.Select(d => d.Id), Is.EqualTo(new[] { "burger", "hotdog", "cola" }));
+            Assert.That(result.Progress.FreeCoinsAvailable, Is.True);
             Assert.That(result.CanSave, Is.True);
+        }
+
+        [TestCase(1, 1)]
+        [TestCase(2, 2)]
+        [TestCase(7, 4)]
+        public void Load_SaveFromVersionOne_KeepsCoinsUpgradesAndPurchases(int oldLevel, int chefLevel)
+        {
+            var old = SaveFile.Seal("version=1\nlevel=" + oldLevel + "\ncoins=321\ntutorial=1\nupgrade.faster-stove=3\npaid.00000000000000aa=0\n");
+            var result = SaveFile.Load(old, null);
+            Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.Loaded));
+            Assert.That(result.Progress.Wallet.Coins, Is.EqualTo(321));
+            Assert.That(result.Progress.Shop.GetLevel(UpgradeIds.FasterStove), Is.EqualTo(3));
+            Assert.That(result.Progress.DeliveredPurchases, Is.EqualTo(new[] { "00000000000000aa" }));
+            Assert.That(result.Progress.ChefLevel, Is.EqualTo(chefLevel)); // 100 experience for every level that was won
+        }
+
+        [Test]
+        public void Load_VersionOneWithAHugeLevel_DoesNotOverflow()
+        {
+            var old = SaveFile.Seal("version=1\nlevel=2147483647\ncoins=5\n");
+            Assert.That(SaveFile.Load(old, null).Progress.Xp, Is.EqualTo(int.MaxValue));
         }
 
         [TestCase(true)]
@@ -50,7 +72,7 @@ namespace SizzleStreet.Core.Tests
         {
             var result = SaveFile.Load(null, null);
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.NewGame));
-            Assert.That(result.Progress.LevelNumber, Is.EqualTo(1));
+            Assert.That(result.Progress.Xp, Is.EqualTo(0));
             Assert.That(result.CanSave, Is.True);
         }
 
@@ -79,16 +101,16 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void Load_DamagedSaveWithGoodBackup_UsesBackup() // UC-5 E1
         {
-            var result = SaveFile.Load("garbage", Saved(level: 6));
+            var result = SaveFile.Load("garbage", Saved(xp: 600));
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.RestoredFromBackup));
-            Assert.That(result.Progress.LevelNumber, Is.EqualTo(6));
+            Assert.That(result.Progress.Xp, Is.EqualTo(600));
             Assert.That(result.CanSave, Is.True);
         }
 
         [Test]
         public void Load_MissingSaveWithGoodBackup_UsesBackup()
         {
-            Assert.That(SaveFile.Load(null, Saved(level: 6)).Outcome, Is.EqualTo(LoadOutcome.RestoredFromBackup));
+            Assert.That(SaveFile.Load(null, Saved(xp: 600)).Outcome, Is.EqualTo(LoadOutcome.RestoredFromBackup));
         }
 
         [Test]
@@ -96,7 +118,7 @@ namespace SizzleStreet.Core.Tests
         {
             var result = SaveFile.Load("garbage", "\0\0\0");
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.StartedOver));
-            Assert.That(result.Progress.LevelNumber, Is.EqualTo(1));
+            Assert.That(result.Progress.Xp, Is.EqualTo(0));
             Assert.That(result.CanSave, Is.True);
         }
 
@@ -104,28 +126,28 @@ namespace SizzleStreet.Core.Tests
         [TestCase(false)]
         public void Load_FromNewerVersion_DoesNotAllowSaving(bool inMainFile) // UC-5 E3
         {
-            var newer = Saved().Replace("version=1", "version=2");
+            var newer = Saved().Replace("version=2", "version=3");
             var result = inMainFile ? SaveFile.Load(newer, Saved()) : SaveFile.Load("garbage", newer);
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.NewerVersion));
             Assert.That(result.CanSave, Is.False);
         }
 
-        [TestCase("level=0\ncoins=5")]
-        [TestCase("level=2\ncoins=-5")]
-        [TestCase("level=2\ncoins=99999999999")]
-        [TestCase("level=2\ncoins=5\nupgrade.faster-stove=-1")]
-        [TestCase("level=2\ncoins=5\ncoins=6")]
-        [TestCase("level=2")]
-        [TestCase("level=2\ncoins=5\nno equals sign")]
+        [TestCase("xp=-1\ncoins=5")]
+        [TestCase("xp=2\ncoins=-5")]
+        [TestCase("xp=2\ncoins=99999999999")]
+        [TestCase("xp=2\ncoins=5\nupgrade.faster-stove=-1")]
+        [TestCase("xp=2\ncoins=5\ncoins=6")]
+        [TestCase("xp=2")]
+        [TestCase("xp=2\ncoins=5\nno equals sign")]
         public void Load_ImpossibleContentWithCorrectChecksum_IsNotAccepted(string body)
         {
-            Assert.That(SaveFile.Load(SaveFile.Seal("version=1\n" + body + "\n"), null).Outcome, Is.EqualTo(LoadOutcome.StartedOver));
+            Assert.That(SaveFile.Load(SaveFile.Seal("version=2\n" + body + "\n"), null).Outcome, Is.EqualTo(LoadOutcome.StartedOver));
         }
 
         [Test]
         public void Seal_ValidBody_IsAccepted() // proves the test above fails for the right reason
         {
-            Assert.That(SaveFile.Load(SaveFile.Seal("version=1\nlevel=2\ncoins=5\n"), null).Outcome, Is.EqualTo(LoadOutcome.Loaded));
+            Assert.That(SaveFile.Load(SaveFile.Seal("version=2\nxp=2\ncoins=5\n"), null).Outcome, Is.EqualTo(LoadOutcome.Loaded));
         }
 
         [Test]

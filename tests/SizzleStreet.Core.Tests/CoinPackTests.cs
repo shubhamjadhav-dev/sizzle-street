@@ -40,11 +40,11 @@ namespace SizzleStreet.Core.Tests
         public void Deliver_SamePurchaseAfterRestart_AddsNothing() // UC-9 E4
         {
             var progress = new PlayerProgress();
-            progress.Deliver(CoinPack.All[0].Id, "GPA.1=x\nlevel=99");
+            progress.Deliver(CoinPack.All[0].Id, "GPA.1=x\nxp=99");
             progress = Reopen(Reopen(progress));
-            Assert.That(progress.Deliver(CoinPack.All[0].Id, "GPA.1=x\nlevel=99"), Is.EqualTo(DeliveryOutcome.AlreadyDelivered));
+            Assert.That(progress.Deliver(CoinPack.All[0].Id, "GPA.1=x\nxp=99"), Is.EqualTo(DeliveryOutcome.AlreadyDelivered));
             Assert.That(progress.Wallet.Coins, Is.EqualTo(CoinPack.All[0].Coins));
-            Assert.That(progress.LevelNumber, Is.EqualTo(1));
+            Assert.That(progress.Xp, Is.EqualTo(0));
         }
 
         [Test]

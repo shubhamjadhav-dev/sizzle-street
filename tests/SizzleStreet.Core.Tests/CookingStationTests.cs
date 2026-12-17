@@ -143,5 +143,14 @@ namespace SizzleStreet.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CookingStation("grill", 0, 2));
         }
+        [Test]
+        public void Tick_StationWithoutBurnTime_NeverBurns()
+        {
+            var blender = new CookingStation("blender", cookSeconds: 5);
+            blender.Start("fruit");
+            blender.Tick(100000);
+            blender.Tick(100000);
+            Assert.That(blender.State, Is.EqualTo(StationState.Ready));
+        }
     }
 }

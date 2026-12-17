@@ -10,7 +10,7 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void Place_CookedPatty_GoesToABurgerTray()
         {
-            var counter = LevelRules.CreateCounter();
+            var counter = new Kitchen(KitchenRules.Dishes, UpgradeShop.CreateDefault()).Counter;
             Assert.That(counter.Place("patty"), Is.True);
             Assert.That(counter.Trays.Single(t => t.Items.Count > 0).Dish.Id, Is.EqualTo("burger"));
         }
@@ -18,7 +18,7 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void Place_MissingPart_CompletesTheStartedDishFirst()
         {
-            var counter = LevelRules.CreateCounter();
+            var counter = new Kitchen(KitchenRules.Dishes, UpgradeShop.CreateDefault()).Counter;
             counter.Place("bun");
             counter.Place("bun");
             counter.Place("patty");
@@ -30,7 +30,7 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void Place_StartedDishIsNotTheFirstTray_IsStillCompletedFirst()
         {
-            var burger = LevelRules.Menu.First(r => r.Id == "burger");
+            var burger = KitchenRules.Dishes.First(r => r.Id == "burger");
             var first = new ServingTray(burger);
             var second = new ServingTray(burger);
             second.Add("bun");
@@ -42,7 +42,7 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void Place_AllPlacesOfThatKindFull_IsRefusedButOthersStillWork() // UC-2 E3
         {
-            var counter = LevelRules.CreateCounter();
+            var counter = new Kitchen(KitchenRules.Dishes, UpgradeShop.CreateDefault()).Counter;
             counter.Place("fries");
             counter.Place("fries");
             Assert.That(counter.HasRoomFor("fries"), Is.False);
@@ -53,14 +53,14 @@ namespace SizzleStreet.Core.Tests
         [Test]
         public void CreateCounter_HasTwoPlacesForEveryDishOnTheMenu()
         {
-            var counter = LevelRules.CreateCounter();
-            foreach (var dish in LevelRules.Menu) Assert.That(counter.Trays.Count(t => t.Dish == dish), Is.EqualTo(2), dish.Id);
+            var counter = new Kitchen(KitchenRules.Dishes, UpgradeShop.CreateDefault()).Counter;
+            foreach (var dish in KitchenRules.Dishes) Assert.That(counter.Trays.Count(t => t.Dish == dish), Is.EqualTo(2), dish.Id);
         }
 
         [Test]
         public void Menu_EveryIngredientBelongsToOneDish() // otherwise food would not know where to go
         {
-            var all = LevelRules.Menu.SelectMany(r => r.Ingredients).ToList();
+            var all = KitchenRules.Dishes.SelectMany(r => r.Ingredients).ToList();
             Assert.That(all, Is.Unique);
         }
     }
