@@ -1,12 +1,54 @@
-# Sizzle Street (working title)
+# Sizzle Street
 
-An original time-management cooking game for Android and iOS, built with **Unity + C#**.
-Cook ingredients before they burn, serve customers before they lose patience, earn coins, and upgrade your kitchen.
+A time-management cooking game for Android, built with **Unity + C#**, with its own art, sounds and music.
+Cook food before it burns, serve customers before they lose patience, earn coins, and upgrade your kitchen.
 
-> Status: game rules (`SizzleStreet.Core`) are done and tested, and the game is playable in the Unity Editor (6000.7.0f1) with its own art. It also installs and opens on an Android 15 phone; full play-testing there is next.
-> Progress is saved on the device. A short tutorial teaches the game, and it has its own sounds and music. Monetisation is next.
->
-> **New to Unity? Start with [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md).**
+[![Tests](https://github.com/shubhamjadhav-dev/sizzle-street/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shubhamjadhav-dev/sizzle-street/actions/workflows/tests.yml)
+
+![The kitchen during level 1: a customer orders a burger while a patty and a sausage cook](docs/images/kitchen.png)
+
+![The start screen with two kitchen upgrades and the Play button](docs/images/start.png)
+
+## Play it on an Android phone
+
+You need Android 8.0 or newer and a 64-bit (ARM64) phone.
+
+1. Download the `.apk` file from the [Releases page](https://github.com/shubhamjadhav-dev/sizzle-street/releases).
+2. Open the file on your phone. Android will ask you to allow installing apps from your browser or file manager.
+3. Open **Sizzle Street**. A short practice round shows you how to play.
+
+This is an early test version, not yet on Google Play. It works offline and collects no personal data.
+
+## How to play
+
+1. Look at what each customer wants. The bar next to the order is their patience.
+2. Tap **Patty** or **Sausage** to grill it, or **Potato** to fry it. Tap **Bun** or **Roll** to put it on a tray.
+3. When the food says **READY!**, tap it. It goes to its own tray. Wait too long and it burns.
+4. Tap finished food to serve it. In a big order you can serve each dish as soon as it is ready, and get paid for it.
+5. Reach the coin goal within 90 seconds to win up to 3 stars, then spend your coins on upgrades.
+
+Serve quickly for bigger tips, and serve several dishes in a row for a combo.
+
+## Status
+
+| Part | State |
+|---|---|
+| Game, levels, upgrades, saved progress | Done |
+| Tutorial, art, sounds and music | Done |
+| Android | Test version, tried on one Android 15 phone |
+| iOS | Planned, not built yet |
+| Rewarded ads and coin packs | Written but switched off and not fully tested (`DECISIONS.md` D-015) |
+
+## Open the project in Unity
+
+1. Install [Unity Hub](https://unity.com/download) and Unity **6000.7.0f1**. Tick **Android Build Support** if you want to build the app.
+2. Clone this repository.
+3. In Unity Hub, choose **Add project from disk** and pick the `unity` folder.
+4. Open `Assets/Scenes/SampleScene` and press **▶ Play**.
+
+To build the Android app, use the menu **Sizzle Street → Build Android test app**. The result is `unity/Builds/SizzleStreet-test.apk`.
+
+New to Unity? [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md) explains everything step by step.
 
 ## Repository layout
 
@@ -16,6 +58,7 @@ Cook ingredients before they burn, serve customers before they lose patience, ea
 | `src/SizzleStreet.Core/` | Engine-free game rules (netstandard2.1, C# 9 — works in Unity 2021.3+) |
 | `unity/Assets/Scripts/` | The screens you see: shop, kitchen and results |
 | `art/` | Artwork source; `node art/build.mjs` turns it into the PNGs the game uses |
+| `audio/` | Sound source; `node audio/build.mjs` turns it into the WAVs the game uses |
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (141 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
 | `unity/` | The Unity project (Universal 2D template, Unity 6000.7.0f1) |
@@ -34,10 +77,10 @@ Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download).
 dotnet test --configuration Release
 ```
 
-## Using the core in Unity
+## How the rules and Unity fit together
 
-`src/` is a local Unity package. In Unity: **Window → Package Manager → + → Install package from disk → `src/package.json`**.
-Unity then compiles the same source files the tests use (see `DECISIONS.md` D-005). Full walkthrough: `docs/UNITY_GUIDE.md`.
+The game rules in `src/` know nothing about Unity, so they can be tested quickly without it. The Unity project already
+includes `src/` as a local package and compiles the same source files the tests use (see `DECISIONS.md` D-005).
 
 Unity scripts drive the rules, e.g. `station.Tick(Time.deltaTime)` in `Update()`, and read `station.State` to pick what to draw.
 
@@ -73,3 +116,8 @@ When we add a backend (leaderboards, cloud save, remote config), it will use blu
 ## Contributing
 
 Read `AGENTS.md` before contributing. Every change goes through a pull request, needs green CI, and a test written first.
+
+## License
+
+No license has been chosen yet, so please ask before reusing the code, art or sounds.
+The font Lilita One is under the [SIL Open Font License](unity/Assets/Resources/Fonts/LilitaOne-OFL.txt).

@@ -137,5 +137,5 @@ path, so it works on any computer).
 1. ~~**Real UI and art**~~ (done)
 2. ~~**Saving progress**~~ (done: coins, upgrades and your next level are kept when you close the game)
 3. ~~**Sound and tutorial**~~ Done. To change a sound, edit `audio/sounds.mjs` and run `node audio/build.mjs`.
-4. **Money:** in-app purchases and ads, as decided in `DECISIONS.md` D-008.
+4. **Money:** rewarded ads and coin packs are written but switched off. `DECISIONS.md` D-015 lists the steps to turn them on.
 5. **Store accounts:** Google Play Console ($25 one-time), Apple Developer Program ($99/year), privacy policy.
