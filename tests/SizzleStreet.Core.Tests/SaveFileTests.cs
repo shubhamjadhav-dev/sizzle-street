@@ -11,7 +11,7 @@ namespace SizzleStreet.Core.Tests
     public class SaveFileTests
     {
         private static string Saved(int xp = 700, int coins = 123) => SaveFile.Write(
-            new PlayerProgress(xp, coins, new Dictionary<string, int> { [UpgradeIds.FasterStove] = 2, [UpgradeIds.ComfyChairs] = 1 }, dishesOff: new[] { "fries" }));
+            new PlayerProgress(xp, coins, new Dictionary<string, int> { [UpgradeIds.FasterStove] = 2, [UpgradeIds.ComfyChairs] = 1 }, dishesOff: new[] { "fries" }, diamonds: 45));
 
         [Test]
         public void Load_WhatWasWritten_RestoresEverything()
@@ -20,10 +20,11 @@ namespace SizzleStreet.Core.Tests
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.Loaded));
             Assert.That(result.Progress.Xp, Is.EqualTo(700));
             Assert.That(result.Progress.Wallet.Coins, Is.EqualTo(123));
+            Assert.That(result.Progress.Wallet.Diamonds, Is.EqualTo(45));
             Assert.That(result.Progress.Shop.GetLevel(UpgradeIds.FasterStove), Is.EqualTo(2));
             Assert.That(result.Progress.Shop.GetLevel(UpgradeIds.ComfyChairs), Is.EqualTo(1));
             Assert.That(result.Progress.Menu.Select(d => d.Id), Is.EqualTo(new[] { "burger", "hotdog", "cola" }));
-            Assert.That(result.Progress.FreeCoinsAvailable, Is.True);
+            Assert.That(result.Progress.FreeDiamondsAvailable, Is.True);
             Assert.That(result.CanSave, Is.True);
         }
 
@@ -36,6 +37,7 @@ namespace SizzleStreet.Core.Tests
             var result = SaveFile.Load(old, null);
             Assert.That(result.Outcome, Is.EqualTo(LoadOutcome.Loaded));
             Assert.That(result.Progress.Wallet.Coins, Is.EqualTo(321));
+            Assert.That(result.Progress.Wallet.Diamonds, Is.EqualTo(0));
             Assert.That(result.Progress.Shop.GetLevel(UpgradeIds.FasterStove), Is.EqualTo(3));
             Assert.That(result.Progress.DeliveredPurchases, Is.EqualTo(new[] { "00000000000000aa" }));
             Assert.That(result.Progress.ChefLevel, Is.EqualTo(chefLevel)); // 100 experience for every level that was won
@@ -134,6 +136,7 @@ namespace SizzleStreet.Core.Tests
 
         [TestCase("xp=-1\ncoins=5")]
         [TestCase("xp=2\ncoins=-5")]
+        [TestCase("xp=2\ncoins=5\ndiamonds=-1")]
         [TestCase("xp=2\ncoins=99999999999")]
         [TestCase("xp=2\ncoins=5\nupgrade.faster-stove=-1")]
         [TestCase("xp=2\ncoins=5\ncoins=6")]

@@ -4,7 +4,7 @@ using SizzleStreet.Core;
 
 namespace SizzleStreet.Core.Tests
 {
-    // UC-8: Watch an ad for a reward. Rewards are small extras: both together are less than half of a normal shift.
+    // UC-8: Watch an ad for a reward. Rewards are small extras: the coins are about a quarter of a shift, the diamonds one part in forty of an elite upgrade.
     public class RewardsTests
     {
         /// <param name="price">The shift earns 1.5 times this.</param>
@@ -54,7 +54,7 @@ namespace SizzleStreet.Core.Tests
         {
             var progress = After(80);
             progress.ClaimBonus();
-            progress.ClaimFreeCoins();
+            progress.ClaimFreeDiamonds();
             Assert.That(progress.Xp, Is.EqualTo(80));
         }
 
@@ -75,35 +75,50 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
-        public void ClaimFreeCoins_AddsTheAdvertisedAmountOncePerShift()
+        public void ClaimFreeDiamonds_AddsTheAdvertisedAmountOncePerShift()
         {
             var progress = new PlayerProgress();
-            Assert.That(progress.FreeCoinsAvailable, Is.True);
-            Assert.That(progress.ClaimFreeCoins(), Is.EqualTo(PlayerProgress.FreeCoins));
-            Assert.That(progress.FreeCoinsAvailable, Is.False);
-            Assert.That(progress.ClaimFreeCoins(), Is.EqualTo(0));
-            Assert.That(progress.Wallet.Coins, Is.EqualTo(PlayerProgress.FreeCoins));
+            Assert.That(progress.FreeDiamondsAvailable, Is.True);
+            Assert.That(progress.ClaimFreeDiamonds(), Is.EqualTo(PlayerProgress.FreeDiamonds));
+            Assert.That(progress.FreeDiamondsAvailable, Is.False);
+            Assert.That(progress.ClaimFreeDiamonds(), Is.EqualTo(0));
+            Assert.That(progress.Wallet.Diamonds, Is.EqualTo(PlayerProgress.FreeDiamonds));
+            Assert.That(progress.Wallet.Coins, Is.EqualTo(0));
 
             progress.FinishShift(Finished(0));
-            Assert.That(progress.FreeCoinsAvailable, Is.True);
+            Assert.That(progress.FreeDiamondsAvailable, Is.True);
         }
 
         [Test]
-        public void ClaimFreeCoins_RestartingTheGame_DoesNotBringItBack()
+        public void ClaimFreeDiamonds_RestartingTheGame_DoesNotBringItBack()
         {
             var progress = new PlayerProgress();
-            progress.ClaimFreeCoins();
+            progress.ClaimFreeDiamonds();
             progress = SaveFile.Load(SaveFile.Write(progress), null).Progress;
-            Assert.That(progress.FreeCoinsAvailable, Is.False);
+            Assert.That(progress.FreeDiamondsAvailable, Is.False);
         }
 
         [Test]
-        public void Rewards_TogetherAreLessThanHalfOfANormalShift()
+        public void BonusReward_IsLessThanAThirdOfANormalShift()
         {
             var shift = FairPlayTests.Play(new PlayerProgress(), seed: 1);
             var progress = new PlayerProgress();
             progress.FinishShift(shift);
-            Assert.That(progress.BonusReward + PlayerProgress.FreeCoins, Is.LessThan(shift.EarnedCoins / 2.0));
+            Assert.That(progress.BonusReward, Is.LessThan(shift.EarnedCoins / 3.0));
+        }
+
+        [Test]
+        public void FreeDiamonds_AreFewButEnoughForAnEliteUpgradeInTheEnd() // Constitution Art. 1: no money needed
+        {
+            var progress = new PlayerProgress();
+            var ads = 0;
+            while (!progress.Shop.Purchase(UpgradeIds.SmartStove, progress.Wallet).Success)
+            {
+                progress.ClaimFreeDiamonds();
+                progress.FinishShift(Finished(0));
+                ads++;
+            }
+            Assert.That(ads, Is.EqualTo(40));
         }
     }
 }

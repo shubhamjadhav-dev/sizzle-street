@@ -74,6 +74,14 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
+        public void Wallet_WrongDiamondAmounts_Throw()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet(0, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet().AddDiamonds(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet().TrySpendDiamonds(-1));
+        }
+
+        [Test]
         public void Wallet_AddNegative_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet().Add(-1));

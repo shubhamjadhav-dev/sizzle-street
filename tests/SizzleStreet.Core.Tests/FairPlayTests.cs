@@ -6,13 +6,13 @@ using SizzleStreet.Core;
 
 namespace SizzleStreet.Core.Tests
 {
-    // Constitution Article 1: everything in the game can be reached without spending money or watching ads.
+    // Constitution Article 1: all food and every coin upgrade can be reached without spending money or watching ads.
     public class FairPlayTests
     {
         /// <summary>Plays a shift like an unhurried person: one tap every 1.2 seconds.</summary>
         internal static Shift Play(PlayerProgress progress, int seed, double secondsPerTap = 1.2)
         {
-            var shift = new Shift(extraPerDish: progress.Shop.ExtraPerDish);
+            var shift = new Shift(extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent);
             var kitchen = new Kitchen(progress.Menu, progress.Shop);
             var arrivals = new CustomerArrivals(progress.Menu, seed, progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(progress.ChefLevel));
             while (!shift.IsOver)
@@ -40,12 +40,12 @@ namespace SizzleStreet.Core.Tests
                     if (kitchen.Counter.HasRoomFor(item) && kitchen.Stations.All(s => s.Item != item) && kitchen.Take(item).Success) return;
         }
 
-        /// <summary>Always buys the cheapest upgrade they can afford.</summary>
+        /// <summary>Always buys the cheapest coin upgrade they can afford.</summary>
         private static void BuyUpgrades(PlayerProgress progress)
         {
             while (true)
             {
-                var next = progress.Shop.Ids.Where(id => progress.Shop.GetNextCost(id) != null).OrderBy(id => progress.Shop.GetNextCost(id)).FirstOrDefault();
+                var next = progress.Shop.IdsFor(Currency.Coins).Where(id => progress.Shop.GetNextCost(id) != null).OrderBy(id => progress.Shop.GetNextCost(id)).FirstOrDefault();
                 if (next is null || !progress.Shop.Purchase(next, progress.Wallet).Success) return;
             }
         }
@@ -80,12 +80,12 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
-        public void AllUpgrades_CanBeEarnedByPlayingSixtyShifts()
+        public void AllCoinUpgrades_CanBeEarnedByPlayingSixtyShifts()
         {
             for (var seed = 1; seed <= 5; seed++)
             {
                 var shop = AfterShifts(60, seed).Shop;
-                Assert.That(shop.Ids.All(id => shop.GetNextCost(id) is null), Is.True, "seed " + seed);
+                Assert.That(shop.IdsFor(Currency.Coins).All(id => shop.GetNextCost(id) is null), Is.True, "seed " + seed);
             }
         }
 

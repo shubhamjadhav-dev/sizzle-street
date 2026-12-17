@@ -9,7 +9,7 @@ Mobile players want short, satisfying sessions (2–3 minutes) that test speed a
 Many cooking games in this genre lean on aggressive ads, energy timers and pay-to-win boosters,
 so players churn when they hit a paywall instead of a skill wall.
 
-**Our bet:** a fair cooking game where everything can be earned by playing,
+**Our bet:** a fair cooking game where all food and kitchen upgrades can be earned by playing,
 progression comes from coins and experience earned in the kitchen, and failure is always explained (burnt food, full trays, impatient customer).
 
 ## 2. Users
@@ -28,16 +28,18 @@ progression comes from coins and experience earned in the kitchen, and failure i
 4. **Shifts** — the player opens the kitchen for 90 seconds and keeps everything they earn. There is no goal to miss and nothing to lose.
 5. **Chef level** — every dish served gives experience (XP). A higher chef level unlocks new food: burger and fries from the start, hot dog at level 2, cola at level 3, smoothie at level 5. The kitchen grows with it.
 6. **Kitchen upgrades** — spend coins between shifts: Faster Stove (cooks faster), Comfy Chairs (more patience), Sturdy Pans (food burns later), Fresh Ingredients (more coins per dish). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
-7. **Own menu** — the player chooses which unlocked dishes the restaurant sells. Customers only order those.
+7. **Elite upgrades** — four strong upgrades bought with diamonds: Smart Stove (food goes to its place by itself and never burns), Turbo Stove (cooks twice as fast), VIP Lounge (customers wait twice as long), Golden Plates (50% more coins).
+8. **Own menu** — the player chooses which unlocked dishes the restaurant sells. Customers only order those.
 
 ### Earning money (D-008, D-015)
 
-> For now the ads are Google's test ads and the coin packs are not in a store yet (D-015).
+> For now the ads are Google's test ads and the diamond packs are not in a store yet (D-015).
 
 - **Rewarded ads only.** An ad plays only after the player taps a button that says what they get. No banners, no pop-up ads. Rewards are small extras, at most once per shift each.
-- **Coin packs**, bought with real money through the app store.
+- **Two currencies (D-017).** Coins are won by cooking and buy the normal upgrades; they are not for sale. Diamonds buy the elite upgrades.
+- **Diamond packs**, bought with real money through the app store. The smallest (about ₹50) pays for one elite upgrade with some to spare. Rewarded ads give a few diamonds too.
 
-Everything in the game can be reached without paying or watching (Constitution Art. 1). Paying and watching never give experience, so food is only unlocked by cooking. Cosmetics may follow later.
+All food and every normal upgrade can be reached without paying or watching. Elite upgrades make the work easier but are never needed, and can be reached without money through rewarded ads (Constitution Art. 1). Paying and watching never give experience, so food is only unlocked by cooking. Cosmetics may follow later.
 
 ## 4. Non-goals for the MVP
 
@@ -147,33 +149,34 @@ Main flow:
 **Error flow E1 — sound not available on the device:** the game stays fully playable; everything a sound tells is also visible on screen.
 
 ### UC-8: Watch an ad for a reward
-**Actor:** Player · **Precondition:** a shift has just ended with coins earned, or the coin shop is open.
+**Actor:** Player · **Precondition:** a shift has just ended with coins earned, or the diamond shop is open.
 
 Main flow:
-1. The player taps the bonus button after a shift (a quarter of the shift's coins, at least 10) or "Free coins" in the coin shop (25 coins). The button says how much they get.
+1. The player taps the bonus button after a shift (a quarter of the shift's coins, at least 10) or "Free diamonds" in the diamond shop (2 diamonds). The button says how much they get.
 2. The first time, the game says that ads come from Google AdMob and what that means for their data. Nothing is sent to the ad service before they agree.
 3. The ad plays. The reward is added when the ad says it was earned, and the game saves.
 
-Each of the two rewards can be taken once per shift. They give coins only, never experience.
+Each of the two rewards can be taken once per shift. They never give experience.
 
 **Error flow E1 — no ad available (offline, none in stock):** the player is told; nothing is lost and the game goes on.
 **Error flow E2 — ad closed early:** no reward; the player is told why and may try again.
 **Error flow E3 — player does not agree:** no ad and no contact with the ad service; everything else works. They are asked again only if they tap an ad button again.
-**Error flow E4 — free coins already taken:** the button is grey and says that they come back after the next shift.
+**Error flow E4 — free diamonds already taken:** the button is grey and says that they come back after the next shift.
 
-### UC-9: Buy a coin pack
-**Actor:** Player · **Precondition:** the coin shop is open and the app store is reachable.
+### UC-9: Buy a diamond pack
+**Actor:** Player · **Precondition:** the diamond shop is open and the app store is reachable.
 
 Main flow:
-1. The shop shows each pack with its coins and the price from the app store, in the player's currency.
+1. The shop shows each pack with its diamonds and the price from the app store, in the player's currency.
 2. The player taps a pack and pays in the store's own window.
-3. The coins are added and saved on the device. Only then is the store told that the purchase was delivered.
+3. The diamonds are added and saved on the device. Only then is the store told that the purchase was delivered.
 
 **Error flow E1 — player cancels:** nothing is charged or added; no error message.
 **Error flow E2 — store not available or payment failed:** the player is told that nothing was added.
-**Error flow E3 — payment still being approved:** the player is told the coins arrive after approval; they are added when the store reports it.
-**Error flow E4 — game closed or crashed after paying:** the store reports the purchase again at the next start; the coins are added exactly once.
+**Error flow E3 — payment still being approved:** the player is told the diamonds arrive after approval; they are added when the store reports it.
+**Error flow E4 — game closed or crashed after paying:** the store reports the purchase again at the next start; the diamonds are added exactly once.
 **Error flow E5 — saving fails:** the store is not told that the purchase was delivered, so it is reported again later.
+**Error flow E6 — nothing left to buy:** once the player owns or can afford every elite upgrade, packs and free diamonds are not offered and the shop says why. A purchase that was already paid is still added.
 
 ### UC-10: Gain experience and unlock food
 **Actor:** Player · **Precondition:** a shift is running.
@@ -195,3 +198,13 @@ Main flow:
 
 **Error flow E1 — dish still locked:** rejected with `Locked`; the player is told which chef level it needs.
 **Error flow E2 — last dish on the menu:** rejected with `LastDish`; a restaurant has to sell something.
+
+### UC-12: Buy an elite upgrade
+**Actor:** Player · **Precondition:** start screen is open.
+
+Main flow:
+1. The player taps "Elite". The elite upgrades take the place of the normal ones, each with its effect and its price of 80 diamonds.
+2. The player taps one; the diamonds are taken and the game saves. It works from the next shift and is owned for good.
+
+**Error flow E1 — not enough diamonds:** rejected with `InsufficientDiamonds`; nothing changes, coins cannot be used instead, and the player is told how to get diamonds.
+**Error flow E2 — already owned:** rejected with `MaxLevelReached`.
