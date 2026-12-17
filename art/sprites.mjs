@@ -214,15 +214,27 @@ Object.assign(sprites, {
   lock: svg(128, 128, ink('<path d="M40 62 L40 44 Q40 18 64 18 Q88 18 88 44 L88 62" fill="none" stroke-width="20"/>') + '<path d="M40 62 L40 44 Q40 18 64 18 Q88 18 88 44 L88 62" fill="none" stroke="#cdd6e4" stroke-width="9"/>' + ink('<rect x="24" y="56" width="80" height="60" rx="14" fill="#ffc22e"/>') + `<circle cx="64" cy="80" r="8" fill="${O}"/><path d="M64 82 L64 98" stroke="${O}" stroke-width="7" stroke-linecap="round"/>`),
   menu: symbol('<rect x="30" y="18" width="68" height="92" rx="10" fill="#fff"/><path d="M44 42 L84 42 M44 62 L84 62 M44 82 L70 82" stroke="#cc6a12" stroke-width="8"/>'),
 });
-// Coin packs, named like the products in the app store.
-const coinAt = (x, y, s = 0.8) => at(x, y, s, `<g transform="translate(-64 -64)">${coinArt}</g>`);
-sprites.coins_small = svg(260, 220, shadow(130, 186, 90, 14) + coinAt(88, 136) + coinAt(172, 136) + coinAt(130, 92));
-sprites.coins_medium = svg(260, 220, shadow(130, 200, 100, 12) + coinAt(92, 60, 0.6) + coinAt(168, 60, 0.6) + coinAt(130, 46, 0.68) +
-  ink('<path d="M66 92 Q22 140 44 184 Q52 202 130 202 Q208 202 216 184 Q238 140 194 92Z" fill="#b9793f"/><path d="M58 72 Q130 98 202 72 L192 100 Q130 120 68 100Z" fill="#8a5527"/>') + coinAt(130, 152, 0.6));
-sprites.coins_large = svg(260, 220, shadow(130, 206, 112, 10) + ink('<path d="M26 92 Q28 18 130 18 Q232 18 234 92Z" fill="#b5632c"/><rect x="26" y="84" width="208" height="30" rx="6" fill="#5a2c14"/>') +
-  [52, 86, 120, 154, 188, 212].map((x, i) => coinAt(x - 2, 98 - (i % 2) * 12, 0.4)).join('') + ink('<rect x="22" y="110" width="216" height="94" rx="12" fill="#c9773a"/><rect x="22" y="140" width="216" height="16" fill="#ffc22e"/><rect x="108" y="112" width="44" height="56" rx="8" fill="#ffc22e"/>') + `<circle cx="130" cy="138" r="9" fill="${O}"/>`);
+// Diamond packs, named like the products in the app store.
+const diamondArt = ink('<path d="M34 24 L94 24 L120 54 L64 114 L8 54Z" fill="#43b8f0"/>') + '<path d="M34 24 L94 24 L86 54 L42 54Z" fill="#b9ecff"/><path d="M34 24 L42 54 L8 54Z" fill="#7fd6fb"/><path d="M94 24 L120 54 L86 54Z" fill="#7fd6fb"/><path d="M42 54 L86 54 L64 114Z" fill="#62c8f7"/><path d="M86 54 L120 54 L64 114Z" fill="#2796d6"/>' + shine('M44 34 L70 34', 7, 0.8);
+sprites.diamond = svg(128, 128, diamondArt);
+const diamondAt = (x, y, s = 0.8) => at(x, y, s, `<g transform="translate(-64 -64)">${diamondArt}</g>`);
+sprites.diamonds_small = svg(260, 220, shadow(130, 186, 90, 14) + diamondAt(88, 136) + diamondAt(172, 136) + diamondAt(130, 92));
+sprites.diamonds_medium = svg(260, 220, shadow(130, 200, 100, 12) + diamondAt(92, 60, 0.6) + diamondAt(168, 60, 0.6) + diamondAt(130, 46, 0.68) +
+  ink('<path d="M66 92 Q22 140 44 184 Q52 202 130 202 Q208 202 216 184 Q238 140 194 92Z" fill="#b9793f"/><path d="M58 72 Q130 98 202 72 L192 100 Q130 120 68 100Z" fill="#8a5527"/>') + diamondAt(130, 152, 0.6));
+sprites.diamonds_large = svg(260, 220, shadow(130, 206, 112, 10) + ink('<path d="M26 92 Q28 18 130 18 Q232 18 234 92Z" fill="#b5632c"/><rect x="26" y="84" width="208" height="30" rx="6" fill="#5a2c14"/>') +
+  [52, 86, 120, 154, 188, 212].map((x, i) => diamondAt(x - 2, 98 - (i % 2) * 12, 0.4)).join('') + ink('<rect x="22" y="110" width="216" height="94" rx="12" fill="#c9773a"/><rect x="22" y="140" width="216" height="16" fill="#ffc22e"/><rect x="108" y="112" width="44" height="56" rx="8" fill="#ffc22e"/>') + `<circle cx="130" cy="138" r="9" fill="${O}"/>`);
 
 // App icon. Android cuts the two layers into its own shape, so the burger stays inside the middle 60%.
+// Elite upgrades
+const crown = (x, y, s) => at(x, y, s, ink('<path d="M-60 34 L-68 -34 L-32 -4 L0 -50 L32 -4 L68 -34 L60 34Z" fill="#ffc22e"/>') + '<circle cx="0" cy="8" r="10" fill="#43b8f0"/><circle cx="-34" cy="14" r="7" fill="#e8364a"/><circle cx="34" cy="14" r="7" fill="#e8364a"/>');
+const arm = ink('<path d="M40 176 L40 92 L112 46" fill="none" stroke-width="34"/>') + '<path d="M40 176 L40 92 L112 46" fill="none" stroke="#8fa0ba" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>' + ink('<rect x="12" y="160" width="64" height="30" rx="10" fill="#c8433a"/><circle cx="40" cy="92" r="17" fill="#ffc22e"/><path d="M98 34 L128 34 L146 62 L134 68 L118 52 L108 74 L96 68Z" fill="#5d687c"/>', 7);
+Object.assign(sprites, {
+  up_smart: svg(200, 200, arm + at(146, 108, 0.46, patty('cooked')) + ink('<path d="M96 146 L192 146 Q186 178 144 178 Q102 178 96 146Z" fill="#e2403a"/>', 7)),
+  up_double: svg(200, 200, at(84, 72, 0.66, patty('cooked')) + at(116, 132, 0.66, patty('cooked')) + at(160, 42, 1, ink('<circle cx="0" cy="0" r="34" fill="#e2403a"/>', 7) + '<path d="M-20 -8 L-4 10 M-4 -8 L-20 10 M6 -8 Q10 -16 17 -10 Q22 -4 6 11 L22 11" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')),
+  up_vip: svg(200, 200, ink('<path d="M44 150 L38 186 M156 150 L162 186" stroke-width="14"/><rect x="34" y="62" width="132" height="82" rx="30" fill="#c8324a"/><rect x="16" y="104" width="168" height="54" rx="24" fill="#e8475f"/>') + shine('M54 88 Q58 76 76 74') + crown(100, 42, 0.62)),
+  up_gold: svg(200, 200, shadow(100, 172, 80, 12) + ink('<ellipse cx="100" cy="132" rx="88" ry="42" fill="#e0930f"/><ellipse cx="100" cy="124" rx="88" ry="42" fill="#ffc22e"/><ellipse cx="100" cy="122" rx="56" ry="24" fill="#ffe08a"/>') + at(100, 74, 0.62, burger)),
+});
+
 const rays = [...Array(12)].map((_, i) => `<path d="M216 216 L180 -160 L252 -160Z" fill="#ffd66b" fill-opacity=".55" transform="rotate(${i * 30} 216 216)"/>`).join('');
 const iconBack = `<rect width="432" height="432" fill="#ffb02e"/>${rays}`;
 const iconFront = at(216, 232, 1.12, burger) + at(216, 106, 0.62, `<g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"><path d="M-34 24 q-14 -20 0 -38"/><path d="M0 20 q-14 -20 0 -38"/><path d="M34 24 q-14 -20 0 -38"/></g>`);

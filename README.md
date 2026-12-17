@@ -5,9 +5,9 @@ Cook food before it burns, serve customers before they lose patience, earn coins
 
 [![Tests](https://github.com/shubhamjadhav-dev/sizzle-street/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shubhamjadhav-dev/sizzle-street/actions/workflows/tests.yml)
 
-![The kitchen during a shift: a customer orders a burger while a patty and a sausage cook](docs/images/kitchen.png)
+![The kitchen during a shift with all five foods: two customers have part of their orders while fries cook](docs/images/kitchen.png)
 
-![The start screen with the kitchen upgrades, the chef level and the Open kitchen button](docs/images/start.png)
+![The start screen with coins, diamonds, the chef level, the kitchen upgrades and the Open kitchen button](docs/images/start.png)
 
 ## Play it on an Android phone
 
@@ -26,7 +26,7 @@ This is an early test version, not yet on Google Play. It works offline. Ads onl
 3. When the food says **READY!**, tap it. It goes to its own tray. Wait too long and it burns.
 4. Tap finished food to serve it. In a big order you can serve each dish as soon as it is ready, and get paid for it.
 5. A shift lasts 90 seconds. You keep everything you earn, and there is nothing to lose.
-6. Coins buy kitchen upgrades. Cooking also gives experience, and a higher chef level unlocks hot dogs, cola and smoothies.
+6. Coins buy kitchen upgrades. Tap **Elite** for stronger ones that cost diamonds; you never need them to play. Cooking also gives experience, and a higher chef level unlocks hot dogs, cola and smoothies.
 7. Tap **Menu** to choose what your restaurant sells.
 
 Serve quickly for bigger tips, and serve several dishes in a row for a combo.
@@ -35,11 +35,11 @@ Serve quickly for bigger tips, and serve several dishes in a row for a combo.
 
 | Part | State |
 |---|---|
-| Shifts, chef level, own menu, upgrades, saved progress | Done |
+| Shifts, chef level, own menu, normal and elite upgrades, saved progress | Done |
 | Tutorial, art, sounds and music | Done |
 | Android | Test version, tried on one Android 15 phone |
 | iOS | Planned, not built yet |
-| Rewarded ads and coin packs | Work with test ads and a test store; not set up with real accounts yet (`DECISIONS.md` D-015) |
+| Rewarded ads and diamond packs | Work with test ads and a test store; not set up with real accounts yet (`DECISIONS.md` D-015) |
 
 ## Open the project in Unity
 
@@ -58,10 +58,10 @@ New to Unity? [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md) explains everything s
 |---|---|
 | `src/package.json` | Makes `src/` a local Unity package ("Install package from disk") |
 | `src/SizzleStreet.Core/` | Engine-free game rules (netstandard2.1, C# 9 — works in Unity 2021.3+) |
-| `unity/Assets/Scripts/` | The screens you see: start, menu, kitchen, results and coin shop |
+| `unity/Assets/Scripts/` | The screens you see: start, menu, kitchen, results and diamond shop |
 | `art/` | Artwork source; `node art/build.mjs` turns it into the PNGs the game uses |
 | `audio/` | Sound source; `node audio/build.mjs` turns it into the WAVs the game uses |
-| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (191 tests, written first) |
+| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (217 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
 | `unity/` | The Unity project (Universal 2D template, Unity 6000.7.0f1) |
 | `PRD.md` | Problem, users, features, use cases with error flows |

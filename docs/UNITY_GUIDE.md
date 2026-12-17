@@ -80,7 +80,7 @@ You should now have `sizzle-street/unity/` next to `sizzle-street/src/`.
 
 ### How to play
 
-- **Start screen:** your coins, your chef level and four upgrades. **Menu** chooses what you sell. Tap **Open kitchen** to start a shift.
+- **Start screen:** your coins and diamonds, your chef level and four upgrades. **Elite** shows four stronger ones that cost diamonds. **Menu** chooses what you sell. Tap **Open kitchen** to start a shift.
 - **Customers** show the dish they want and its ingredients. The bar is their patience; watch their faces too.
 - **Ingredients** (bottom row): tap **Patty** or **Sausage** to use a grill, **Potato** for the fryer. **Bun** and **Roll** go straight to a burger or hot dog tray.
 - **Stations:** when it says **READY!**, tap the food. It goes to its own place by itself. Too late and it burns: tap to bin it.
@@ -135,7 +135,7 @@ path, so it works on any computer).
 ## What comes next (in order)
 
 1. ~~**Real UI and art**~~ (done)
-2. ~~**Saving progress**~~ (done: coins, upgrades and your chef level are kept when you close the game)
+2. ~~**Saving progress**~~ (done: coins, diamonds, upgrades and your chef level are kept when you close the game)
 3. ~~**Sound and tutorial**~~ Done. To change a sound, edit `audio/sounds.mjs` and run `node audio/build.mjs`.
-4. **Money:** rewarded ads and coin packs work with test ads and a test store. `DECISIONS.md` D-015 lists what real accounts need.
+4. **Money:** rewarded ads and diamond packs work with test ads and a test store. `DECISIONS.md` D-015 lists what real accounts need.
 5. **Store accounts:** Google Play Console ($25 one-time), Apple Developer Program ($99/year), privacy policy.

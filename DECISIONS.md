@@ -212,14 +212,14 @@ Other games in the genre are a reference for layout and quality only; all drawin
 
 ---
 
-## D-015 — Rewarded ads and coin packs
+## D-015 — Rewarded ads and diamond packs
 
 **Status:** written and switched off on 2026-12-17, then switched on again the same day by the project owner. Both use test settings:
-Google's public test ads, and coin packs that no store offers yet.
+Google's public test ads, and packs that no store offers yet. The packs held coins at first; D-017 changed them to diamonds.
 
 | Option | Pros | Cons |
 |---|---|---|
-| **A. Rewarded ads only (Google AdMob) + coin packs (Unity IAP)** | Players only see ads they ask for; nothing interrupts play | Less ad income than with banners and pop-ups |
+| **A. Rewarded ads only (Google AdMob) + packs (Unity IAP)** | Players only see ads they ask for; nothing interrupts play | Less ad income than with banners and pop-ups |
 | B. Also banners and ads between levels | More income per player | Annoys players; refused by the project owner |
 
 **Chosen: A.** "Remove Ads" from D-008 is dropped, because there are no ads to remove.
@@ -227,17 +227,17 @@ Google's public test ads, and coin packs that no store offers yet.
 - **Consent (Constitution Art. 6):** AdMob uses the advertising ID and other device data. It is not contacted before the player
   agrees in the game; after that Google's own consent form is shown where the law requires it.
 - **Unity IAP stays on 5.3.1.** From 5.4 on it collects personal data.
-- **Paid coins are saved before the store is told "delivered"**, and every purchase is paid out once (`CoinPackTests`).
+- **What was paid for is saved before the store is told "delivered"**, and every purchase is paid out once (`DiamondPackTests`).
 
 **Rewards are small on purpose** (project owner: "minimal but helpful"):
 - After a shift: a quarter of that shift's coins, at least 10. Before it doubled the coins, which made watching nearly as good as playing.
-- "Free coins": 25 coins, about half of the first upgrade.
-- Each once per shift, also after restarting the game. Together they are less than half of a normal shift (`RewardsTests`).
+- "Free diamonds": 2 diamonds, one part in forty of an elite upgrade (D-017).
+- Each once per shift, also after restarting the game (`RewardsTests`).
 - Ads and purchases never give experience, so food is only unlocked by cooking.
 
 **Before publishing:**
 1. Put your own ids from AdMob in `AdIds.cs`. Until then the ads are test ads and earn nothing.
-2. Create the products `coins_small`, `coins_medium` and `coins_large` in Google Play. Until then the shop says that the store is not available.
+2. Create the products `diamonds_small`, `diamonds_medium` and `diamonds_large` in Google Play, with the prices from D-017. Until then the shop says that the store is not available.
 3. Publish a privacy policy, and fill in Google Play's data safety form for AdMob.
 
 **To switch both off:** remove `ADS_AND_SHOP` in Unity under Edit > Project Settings > Player > Scripting Define Symbols (for every
@@ -256,7 +256,7 @@ platform), and remove `com.google.ads.mobile`, `com.unity.purchasing` and the sc
 **Chosen: A**, asked for by the project owner. The 90-second shift stays: it is short enough for a bus ride and gives a moment to save and upgrade.
 
 - **Constitution Art. 1** ("every level must be winnable without spending money") is now met like this: there is nothing to lose, and all food
-  and upgrades can be reached by playing only. `FairPlayTests` plays whole careers with one calm tap every 1.2 seconds: all food within
+  and normal upgrades can be reached by playing only. `FairPlayTests` plays whole careers with one calm tap every 1.2 seconds: all food within
   20 shifts and all upgrades within 60. In simulations it took about 8 and 25.
 - **Experience = the price of each dish served.** Tips, upgrades, ads and purchases do not change it.
 - **Food:** burger and fries, then hot dog (chef level 2), cola (3) and smoothie (5). Cola needs one tap; smoothies use a blender and never spoil.
@@ -267,3 +267,43 @@ platform), and remove `com.google.ads.mobile`, `com.unity.purchasing` and the sc
 
 **Adding a dish later:** one line in `KitchenRules.Dishes`, its station in `StationFor`, its part of the counter in `CounterView`, and its
 pictures in `art/sprites.mjs`.
+
+---
+
+## D-017 — Coins for playing, diamonds for elite upgrades
+
+Asked for by the project owner: coins are won and buy normal upgrades; very strong "elite" upgrades cost diamonds only; ads give very few
+diamonds; about ₹50 of diamonds must pay for one elite upgrade with some to spare.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Two currencies; diamonds only for elite upgrades** | Clear what money is for; coins keep their value because they are not sold | Two numbers to explain |
+| B. Sell coins (before) | Simplest | Buying coins replaces playing, the part that should be fun |
+| C. Sell each elite upgrade directly | Most honest price | Ads could not pay towards one |
+
+**Chosen: A.**
+
+| Pack | Diamonds | Planned price (set in Google Play) | Pays for |
+|---|---|---|---|
+| `diamonds_small` | 100 | ₹50 | 1 elite upgrade, 20 left |
+| `diamonds_medium` | 220 | ₹100 | 2 elite upgrades, 60 left |
+| `diamonds_large` | 340 | ₹150 | all 4, 20 left |
+
+**Elite upgrades, 80 diamonds each, owned for good.** Effect on the coins of a shift for a calm player with all food (simulated, 200 shifts):
+
+| Upgrade | What it does | Coins |
+|---|---|---|
+| Smart Stove | Finished food goes to its place by itself and never burns | +19% |
+| Double Stove | Everything cooked or blended makes two | +24% |
+| VIP Lounge | Customers wait twice as long and tip double | +24% |
+| Golden Plates | Every dish pays 50% more | +52% |
+
+A "Turbo Stove" (cooks twice as fast) and a VIP Lounge without the tips were tried first. They gave only about 7%, too little to ask
+money for. `EliteUpgradeTests` now fails if an elite upgrade gives less than 10%.
+
+**Fair to the player (Constitution Art. 1):**
+- There is nothing to lose in a shift, and all food and normal upgrades are still earned by playing only, so no elite upgrade is ever needed.
+- An elite upgrade can be reached without money: 2 diamonds per ad, one ad per shift, 40 shifts. It cannot be reached by playing alone.
+  Giving a few diamonds for each new chef level would change that; it is left open for the project owner.
+- Packs and free diamonds are no longer offered once the player can afford everything that is left.
+- A pack that was already paid for is always added.

@@ -1,4 +1,4 @@
-#if ADS_AND_SHOP // switched off for now, see D-015 in DECISIONS.md
+#if ADS_AND_SHOP // see D-015 in DECISIONS.md
 #nullable enable
 using System;
 using System.Collections.Concurrent;

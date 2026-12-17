@@ -38,7 +38,7 @@ namespace SizzleStreet.Game
 #if ADS_AND_SHOP
         private Ads _ads = null!;
         private Purchases _purchases = null!;
-        private CoinShopScreen _coinShop = null!;
+        private DiamondShopScreen _diamondShop = null!;
         private AskPanel _ask = null!;
 #endif
         private TutorialView _tutorialView = null!;
@@ -65,7 +65,7 @@ namespace SizzleStreet.Game
             TellAboutLoading(loaded.Outcome);
 #if ADS_AND_SHOP
             _ads = new Ads();
-            _purchases = new Purchases(DeliverPurchase, text => Flash(text, 5), ShowCoins);
+            _purchases = new Purchases(DeliverPurchase, text => Flash(text, 5), ShowWallet);
             // If nothing can be saved (the save is from a newer version), nothing may be sold either.
             if (_store.CanSave) _purchases.Connect();
 #endif
@@ -119,14 +119,14 @@ namespace SizzleStreet.Game
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnCoins);
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, SwitchUpgrades, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
             _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
             _results = new ResultsScreen(ui, safe, Continue, OnBonus);
             _menu = new MenuScreen(ui, safe, ToggleDish, CloseMenu);
 #if ADS_AND_SHOP
-            _coinShop = new CoinShopScreen(ui, safe, GetFreeCoins, pack => _purchases.Buy(pack), AskAboutAds, CloseCoinShop);
+            _diamondShop = new DiamondShopScreen(ui, safe, GetFreeDiamonds, BuyDiamonds, AskAboutAds, CloseDiamondShop);
             _ask = new AskPanel(ui, safe);
 #endif
 
@@ -165,7 +165,7 @@ namespace SizzleStreet.Game
             if (_phase != Phase.Playing || _shift == null || _cooking == null) return;
 
             _shift.Tick(dt);
-            _cooking.Tick(dt);
+            if (_cooking.Tick(dt) > 0) _sounds.Play("take");
 
             for (var i = 0; i < _seats.Length; i++)
             {
@@ -275,7 +275,7 @@ namespace SizzleStreet.Game
         private void StartShift()
         {
             var menu = _progress.Menu;
-            _shift = new Shift(extraPerDish: _progress.Shop.ExtraPerDish);
+            _shift = new Shift(extraPerDish: _progress.Shop.ExtraPerDish, extraPercent: _progress.Shop.ExtraPercent, tipMultiplier: _progress.Shop.TipMultiplier);
             _cooking = new Kitchen(menu, _progress.Shop);
             _arrivals = new CustomerArrivals(menu, Environment.TickCount, _progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(_progress.ChefLevel));
             _kitchen.Build(_cooking);
@@ -406,29 +406,29 @@ namespace SizzleStreet.Game
             _ => "Fry a potato to fill this stand.",
         };
 
-        // Ads and the coin shop are switched off for now (D-015). Without these two, their buttons are not shown.
+        // Without ADS_AND_SHOP (D-015) these two are null, and the buttons for diamonds, elite upgrades and ads are not shown.
 #if ADS_AND_SHOP
-        private Action? OnCoins => OpenCoinShop;
+        private Action? OnDiamonds => OpenDiamondShop;
         private Action? OnBonus => GetBonus;
 
-        private void OpenCoinShop()
+        private void OpenDiamondShop()
         {
             _sounds.Play("tap");
             if (_store.CanSave) _purchases.Connect();
-            _coinShop.SetVisible(true);
-            ShowCoins();
+            _diamondShop.SetVisible(true);
+            ShowWallet();
         }
 
-        private void CloseCoinShop()
+        private void CloseDiamondShop()
         {
             _sounds.Play("tap");
-            _coinShop.SetVisible(false);
+            _diamondShop.SetVisible(false);
         }
 
-        private void ShowCoins()
+        private void ShowWallet()
         {
             if (_phase == Phase.Shop) _shopScreen.Show(_progress);
-            if (_coinShop.Visible) _coinShop.Show(_progress.Wallet, _progress.FreeCoinsAvailable, _purchases);
+            if (_diamondShop.Visible) _diamondShop.Show(_progress, _purchases);
         }
 
         /// <summary>Returns true once the purchase is paid out and safely on the device.</summary>
@@ -436,14 +436,14 @@ namespace SizzleStreet.Game
         {
             var outcome = _progress.Deliver(productId, transactionId);
             if (outcome == DeliveryOutcome.UnknownProduct) return false;
-            // Saved twice, so that the backup copy has the paid coins too.
+            // Saved twice, so that the backup copy has the paid diamonds too.
             if (!Save() || !Save()) return false;
             if (outcome == DeliveryOutcome.Delivered)
             {
                 _sounds.Play("buy");
-                Flash("Thank you! Your coins were added.", 4);
+                Flash("Thank you! Your diamonds were added.", 4);
             }
-            ShowCoins();
+            ShowWallet();
             return true;
         }
 
@@ -451,16 +451,24 @@ namespace SizzleStreet.Game
         {
             var added = _progress.ClaimBonus();
             _results.ShowBonusAdded(added);
-            return added;
+            return "+" + added + " coins!";
         });
 
-        private void GetFreeCoins()
+        private void GetFreeDiamonds()
         {
-            if (_progress.FreeCoinsAvailable) WatchAd(_progress.ClaimFreeCoins);
+            if (_progress.DiamondsNeeded == 0) Complain("You have enough diamonds for every elite upgrade.");
+            else if (_progress.FreeDiamondsAvailable) WatchAd(() => "+" + _progress.ClaimFreeDiamonds() + " diamonds!");
             else Complain("You already had these. They come back after your next shift.");
         }
 
-        private void WatchAd(Func<int> reward)
+        private void BuyDiamonds(DiamondPack pack)
+        {
+            if (_progress.DiamondsNeeded == 0) Complain("You have enough diamonds for every elite upgrade.");
+            else _purchases.Buy(pack);
+        }
+
+        /// <param name="reward">Pays out the reward and says what it was.</param>
+        private void WatchAd(Func<string> reward)
         {
             if (_ads.Busy) return;
             _sounds.Play("tap");
@@ -478,9 +486,9 @@ namespace SizzleStreet.Game
                     case AdOutcome.Earned:
                         var added = reward();
                         Save();
-                        ShowCoins();
+                        ShowWallet();
                         _sounds.Play("coins");
-                        Flash("+" + added + " coins!", 3);
+                        Flash(added, 3);
                         break;
                     case AdOutcome.ClosedEarly: Flash("The ad was closed early, so there is no reward. You can try again.", 5); break;
                     default: Flash("No ad is available right now. Please try again later.", 5); break;
@@ -491,7 +499,7 @@ namespace SizzleStreet.Game
         private void AskAboutAds() => AskAboutAds(_ads.ShowPrivacyOptions);
 
         private void AskAboutAds(Action whenAgreed) => _ask.Ask("Ads for rewards",
-            "Ads only play when you ask for one. They come from Google AdMob, which uses data from this device, such as its advertising ID, to choose and count ads.\nYou can change this in the coin shop. The whole game works without ads.",
+            "Ads only play when you ask for one. They come from Google AdMob, which uses data from this device, such as its advertising ID, to choose and count ads.\nYou can change this in the diamond shop. The whole game works without ads.",
             "Allow ads", () =>
             {
                 _ads.SetAgreed(true);
@@ -503,7 +511,7 @@ namespace SizzleStreet.Game
                 _ads.SetAgreed(false);
             });
 #else
-        private Action? OnCoins => null;
+        private Action? OnDiamonds => null;
         private Action? OnBonus => null;
 #endif
 
@@ -511,9 +519,21 @@ namespace SizzleStreet.Game
         {
             var result = _progress.Shop.Purchase(upgradeId, _progress.Wallet);
             _sounds.Play(result.Success ? "buy" : "wrong");
-            Flash(result.Success ? "Upgraded!" : result.Error == PurchaseError.InsufficientCoins ? "Not enough coins yet. Open the kitchen to earn more." : "Already at the top level.");
+            Flash(result.Error switch
+            {
+                PurchaseError.None => "Upgraded!",
+                PurchaseError.InsufficientCoins => "Not enough coins yet. Open the kitchen to earn more.",
+                PurchaseError.InsufficientDiamonds => "Not enough diamonds yet. Tap + to get some.",
+                _ => "You already have this.",
+            });
             _shopScreen.Show(_progress);
             if (result.Success) Save();
+        }
+
+        private void SwitchUpgrades()
+        {
+            _sounds.Play("tap");
+            _shopScreen.SwitchUpgrades();
         }
 
         private void OpenMenu()
