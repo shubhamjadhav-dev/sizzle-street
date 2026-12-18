@@ -59,19 +59,22 @@ const PEOPLE = [
   { skin: '#ffd9bd', hair: '#e8b04a', shirt: '#e5577a', style: 'long', glasses: '#7a2f4f' },
   { skin: '#a9683f', hair: '#3a221a', shirt: '#5aa544', style: 'beard' },
 ];
-function face(mood) {
+function face(mood, blink = false) {
   const tall = mood === 'angry' ? 13 : 20;
-  const eye = (x) => `<ellipse cx="${x}" cy="196" rx="18" ry="${tall}" fill="#fff" stroke="${O}" stroke-width="4"/><ellipse cx="${x}" cy="198" rx="11" ry="${tall - 5}" fill="#5b3216"/><ellipse cx="${x}" cy="198" rx="6" ry="${tall - 9}" fill="#1d0d08"/><circle cx="${x + 5}" cy="190" r="5" fill="#fff"/>`;
-  const brow = { happy: 'M148 160 Q166 148 184 158 M236 158 Q254 148 272 160', neutral: 'M148 162 L184 162 M236 162 L272 162', angry: 'M148 152 L186 172 M272 152 L234 172' }[mood];
+  const shut = (x) => mood === 'love' ? `<path d="M${x - 20} 204 Q${x} 176 ${x + 20} 204" fill="none" stroke="${O}" stroke-width="9" stroke-linecap="round"/>` : `<path d="M${x - 19} 198 Q${x} 210 ${x + 19} 198" fill="none" stroke="${O}" stroke-width="8" stroke-linecap="round"/>`;
+  const open = (x) => `<ellipse cx="${x}" cy="196" rx="18" ry="${tall}" fill="#fff" stroke="${O}" stroke-width="4"/><ellipse cx="${x}" cy="198" rx="11" ry="${tall - 5}" fill="#5b3216"/><ellipse cx="${x}" cy="198" rx="6" ry="${tall - 9}" fill="#1d0d08"/><circle cx="${x + 5}" cy="190" r="5" fill="#fff"/>`;
+  const eye = (x) => (blink || mood === 'love' ? shut(x) : open(x));
+  const brow = { love: 'M148 156 Q166 142 184 154 M236 154 Q254 142 272 156', happy: 'M148 160 Q166 148 184 158 M236 158 Q254 148 272 160', neutral: 'M148 162 L184 162 M236 162 L272 162', angry: 'M148 152 L186 172 M272 152 L234 172' }[mood];
   const mouth = {
+    love: `<path d="M166 234 Q210 298 254 234Z" fill="#8e2430" stroke="${O}" stroke-width="7" stroke-linejoin="round"/><path d="M176 240 L244 240 Q240 250 233 253 L187 253 Q180 250 176 240Z" fill="#fff"/><path d="M190 270 Q210 260 230 270 Q210 284 190 270Z" fill="#f58a8a"/>`,
     happy: `<path d="M172 238 Q210 286 248 238Z" fill="#8e2430" stroke="${O}" stroke-width="7" stroke-linejoin="round"/><path d="M181 243 L239 243 Q236 252 230 254 L190 254 Q184 252 181 243Z" fill="#fff"/><path d="M192 264 Q210 256 228 264 Q210 276 192 264Z" fill="#f58a8a"/>`,
     neutral: `<path d="M184 252 L236 252" stroke="${O}" stroke-width="8" stroke-linecap="round"/>`,
     angry: `<path d="M178 264 Q210 234 242 264" fill="none" stroke="${O}" stroke-width="8" stroke-linecap="round"/>`,
   }[mood];
-  const cheeks = `<g fill="#ff6f61" fill-opacity="${mood === 'angry' ? 0.55 : 0.28}"><ellipse cx="138" cy="232" rx="20" ry="13"/><ellipse cx="282" cy="232" rx="20" ry="13"/></g>`;
+  const cheeks = `<g fill="#ff6f61" fill-opacity="${mood === 'angry' ? 0.55 : mood === 'love' ? 0.5 : 0.28}"><ellipse cx="138" cy="232" rx="20" ry="13"/><ellipse cx="282" cy="232" rx="20" ry="13"/></g>`;
   return cheeks + eye(168) + eye(252) + `<path d="${brow}" fill="none" stroke="${O}" stroke-width="9" stroke-linecap="round"/>` + `<path d="M204 216 Q210 226 218 216" fill="none" stroke="${O}" stroke-width="6" stroke-linecap="round"/>` + mouth;
 }
-function person(p, mood) {
+function person(p, mood, blink = false) {
   const puffs = [[118, 120], [150, 78], [210, 60], [270, 78], [302, 120], [104, 172], [316, 172]];
   const back = {
     short: '', cap: '', beard: '',
@@ -93,7 +96,7 @@ function person(p, mood) {
   const body = ink(`<path d="M182 290 L182 344 L238 344 L238 290Z" fill="${p.skin}"/><path d="M50 490 Q50 352 160 336 Q210 372 260 336 Q370 352 370 490Z" fill="${p.shirt}"/>`) + `<path d="M182 312 Q210 336 238 312 L238 330 Q210 350 182 330Z" fill="#6b1f1f" fill-opacity=".35"/>` +
     ink(`<path d="M160 336 L208 376 L172 404 L140 348Z" fill="#fff6e6"/><path d="M260 336 L212 376 L248 404 L280 348Z" fill="#fff6e6"/>`, 6) + `<g fill="#fff6e6" stroke="${O}" stroke-width="3"><circle cx="210" cy="418" r="7"/><circle cx="210" cy="452" r="7"/></g>`;
   const head = ink(`<circle cx="102" cy="206" r="22" fill="${p.skin}"/><circle cx="318" cy="206" r="22" fill="${p.skin}"/><path d="M106 184 Q106 84 210 84 Q314 84 314 184 Q316 310 210 312 Q104 310 106 184Z" fill="${p.skin}"/>`);
-  return svg(420, 480, back + body + head + beard + face(mood) + glasses + front);
+  return svg(420, 480, back + body + head + beard + face(mood, blink) + glasses + front);
 }
 
 // ---------- stations ----------
@@ -114,7 +117,11 @@ const trays = {
   tray_fries: svg(300, 170, shadow(150, 138, 120, 18) + ink('<path d="M36 78 L264 78 L276 134 Q276 146 262 146 L38 146 Q24 146 24 134Z" fill="#8f9bb0"/><rect x="40" y="46" width="220" height="44" rx="20" fill="#cdd6e4"/>') + `<ellipse cx="150" cy="68" rx="84" ry="13" fill="#3a4357"/>` + shine('M50 104 L46 130', 8, 0.5)),
 };
 // Counter pieces that go under the stations and trays. Names that start with "panel" can be stretched.
-const plate9 = (fill, inner, rim) => svg(240, 240, ink(`<rect x="8" y="8" width="224" height="224" rx="34" fill="${rim}"/>`, 7) + `<rect x="22" y="22" width="196" height="196" rx="24" fill="${inner}"/><rect x="30" y="30" width="180" height="180" rx="18" fill="${fill}"/>`);
+let plates = 0;
+const plate9 = (fill, inner, rim, grain) => { const id = 'p' + plates++; return svg(240, 240, `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>` +
+  ink(`<rect x="8" y="8" width="224" height="224" rx="34" fill="${rim}"/>`, 7) + `<rect x="14" y="150" width="212" height="76" rx="28" fill="#000" fill-opacity=".14"/><rect x="22" y="22" width="196" height="196" rx="24" fill="${inner}"/><rect x="30" y="30" width="180" height="180" rx="18" fill="${fill}"/>` +
+  (grain ? [64, 100, 140, 176].map((y, i) => `<path d="M40 ${y} Q120 ${y + (i % 2 ? 6 : -6)} 200 ${y}" fill="none" stroke="${grain}" stroke-width="4" stroke-opacity=".45" stroke-linecap="round"/>`).join('') : `<g fill="#fff" fill-opacity=".55" stroke="#6d788c" stroke-width="3"><circle cx="46" cy="46" r="7"/><circle cx="194" cy="46" r="7"/><circle cx="46" cy="194" r="7"/><circle cx="194" cy="194" r="7"/></g>`) +
+  `<rect x="30" y="30" width="180" height="180" rx="18" fill="url(#${id})"/><path d="M40 34 L200 34" stroke="#fff" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/>`); };
 
 // ---------- pantry crates ----------
 const pile = (body) => at(140, 88, 1, body);
@@ -152,7 +159,7 @@ export const sprites = {
   bun: item(openBun), roll: item(openRoll),
   dish_burger: item(burger), dish_hotdog: item(hotdog, 1.05), dish_fries: item(at(0, -14, 1, friesBox)),
   grill, fryer, ...trays,
-  panel_steel: plate9('#b4bfd0', '#8894a8', '#dfe6ef'), panel_wood: plate9('#c9803f', '#a8622b', '#eab06c'),
+  panel_steel: plate9('#b4bfd0', '#8894a8', '#dfe6ef'), panel_wood: plate9('#c9803f', '#a8622b', '#eab06c', '#a8622b'),
   crate_patty: tub(at(96, 92, 0.62, patty('raw')) + at(184, 92, 0.62, patty('raw')) + at(140, 68, 0.62, patty('raw')), '#e06a78'),
   crate_sausage: tub(at(96, 92, 0.6, sausage('raw'), -8) + at(184, 92, 0.6, sausage('raw'), 8) + at(140, 64, 0.66, sausage('raw')), '#d98254'),
   crate_fries: box(potato(86, 92, -10) + potato(194, 92, 12) + potato(140, 72, 4)),
@@ -243,4 +250,18 @@ sprites.icon_foreground = svg(432, 432, iconFront);
 // One colour only: Android tints this layer when the player uses themed icons.
 sprites.icon_monochrome = svg(432, 432, at(216, 232, 1.12, `<g fill="#fff"><path d="M-98 4 C-98 -64 -50 -82 0 -82 C50 -82 98 -64 98 4Z"/><rect x="-104" y="18" width="208" height="30" rx="15"/><path d="M-94 62 L94 62 Q94 96 62 96 L-62 96 Q-94 96 -94 62Z"/></g>`));
 
-PEOPLE.forEach((p, i) => ['happy', 'neutral', 'angry'].forEach((m) => { sprites[`customer${i}_${m}`] = person(p, m); }));
+PEOPLE.forEach((p, i) => {
+  ['happy', 'neutral', 'angry', 'love'].forEach((m) => { sprites[`customer${i}_${m}`] = person(p, m); });
+  ['happy', 'neutral'].forEach((m) => { sprites[`customer${i}_${m}_blink`] = person(p, m, true); });
+});
+
+// ---------- effects for animations ----------
+Object.assign(sprites, {
+  sparkle: svg(128, 128, '<path d="M64 6 Q70 56 122 64 Q70 72 64 122 Q58 72 6 64 Q58 56 64 6Z" fill="#fff6b8" stroke="#ffb02e" stroke-width="5" stroke-linejoin="round"/>'),
+  heart: svg(128, 128, ink('<path d="M64 112 Q10 72 14 40 Q20 12 46 14 Q60 16 64 32 Q68 16 82 14 Q108 12 114 40 Q118 72 64 112Z" fill="#ff5a7a"/>', 7) + shine('M30 40 Q34 26 46 26', 7, 0.7)),
+  anger: svg(128, 128, '<g fill="none" stroke="#3b1f1a" stroke-width="22" stroke-linecap="round"><path d="M44 20 Q48 44 22 48 M84 20 Q80 44 106 48 M44 108 Q48 84 22 80 M84 108 Q80 84 106 80"/></g><g fill="none" stroke="#ff4b3e" stroke-width="12" stroke-linecap="round"><path d="M44 20 Q48 44 22 48 M84 20 Q80 44 106 48 M44 108 Q48 84 22 80 M84 108 Q80 84 106 80"/></g>'),
+  puff: svg(160, 128, '<g fill="#fff" fill-opacity=".9" stroke="#e8d6c4" stroke-width="4"><circle cx="50" cy="76" r="34"/><circle cx="92" cy="58" r="42"/><circle cx="122" cy="84" r="28"/></g>'),
+  glow: svg(256, 256, '<defs><radialGradient id="g"><stop offset="0" stop-color="#fff6a8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="128" r="128" fill="url(#g)"/>'),
+  warn: svg(256, 256, '<defs><radialGradient id="w"><stop offset="0" stop-color="#ff6a3d" stop-opacity=".8"/><stop offset=".55" stop-color="#ff3d2e" stop-opacity=".45"/><stop offset="1" stop-color="#ff3d2e" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="128" r="128" fill="url(#w)"/>'),
+  spark: svg(64, 64, '<circle cx="32" cy="32" r="14" fill="#ffd23f"/><circle cx="32" cy="32" r="7" fill="#fff8d0"/>'),
+});

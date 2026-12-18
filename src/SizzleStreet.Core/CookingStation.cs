@@ -32,6 +32,10 @@ namespace SizzleStreet.Core
         /// <summary>Cooking progress from 0 to 1.</summary>
         public double Progress => State == StationState.Empty ? 0 : Math.Min(1.0, _elapsed / _cookSeconds);
 
+        /// <summary>How close ready food is to burning, from 0 (just ready) to 1 (burnt). Always 0 where food never burns.</summary>
+        public double BurnProgress => State == StationState.Burnt ? 1
+            : State == StationState.Ready && !double.IsPositiveInfinity(_burnAfterSeconds) ? Math.Min(1.0, _readyFor / _burnAfterSeconds) : 0;
+
         /// <summary>Set by upgrades; 2.0 cooks twice as fast. Burn time is not affected.</summary>
         public double SpeedMultiplier
         {

@@ -16,6 +16,13 @@ namespace SizzleStreet.Game
         private const float PanelY = -180, PantryY = -442, PanelHeight = 312, Gap = 15, Margin = 20;
 
         private readonly Ui _ui;
+        private readonly Fx _fx;
+        private readonly Dictionary<string, Transform> _crates = new Dictionary<string, Transform>();
+        private readonly List<(string dish, Vector2 at)> _served = new List<(string, Vector2)>();
+        private StationState[] _lastStates = Array.Empty<StationState>();
+        private string?[] _lastItems = Array.Empty<string?>();
+        private List<string>[] _lastTrays = Array.Empty<List<string>>();
+        private bool[] _lastFinished = Array.Empty<bool>();
         private readonly Transform _root;
         private readonly RectTransform _panels, _pantry;
         private readonly List<StationView> _stations = new List<StationView>();
@@ -24,9 +31,10 @@ namespace SizzleStreet.Game
         private readonly Action<string> _onPantry;
         private float _left;
 
-        public CounterView(Ui ui, RectTransform root, Kitchen kitchen, Action<int> onStation, Action<string> onPantry, Action<int> onTray)
+        public CounterView(Ui ui, Fx fx, RectTransform root, Kitchen kitchen, Action<int> onStation, Action<string> onPantry, Action<int> onTray)
         {
             _ui = ui;
+            _fx = fx;
             _root = root;
             _onStation = onStation;
             _onPantry = onPantry;
@@ -65,6 +73,7 @@ namespace SizzleStreet.Game
             }
             _stations.AddRange(stationViews);
             _trays.AddRange(trayViews);
+            Remember(kitchen);
 
             float Panel(string sprite, float panelWidth)
             {
@@ -110,8 +119,17 @@ namespace SizzleStreet.Game
             }
         }
 
+        /// <summary>Dishes that left the counter since the last call, and where they were, for the kitchen to send flying.</summary>
+        public List<(string dish, Vector2 at)> TakeServed()
+        {
+            var served = new List<(string, Vector2)>(_served);
+            _served.Clear();
+            return served;
+        }
+
         public void Show(Kitchen kitchen, Customer?[] seats, float deltaSeconds)
         {
+            Animate(kitchen);
             for (var i = 0; i < _stations.Count; i++) _stations[i].Show(kitchen.Stations[i], deltaSeconds);
             for (var i = 0; i < _trays.Count; i++)
             {
@@ -137,9 +155,63 @@ namespace SizzleStreet.Game
             }
         }
 
+        /// <summary>Compares the kitchen with how it was, and sends food flying to show what moved where.</summary>
+        private void Animate(Kitchen kitchen)
+        {
+            var emptied = new List<int>(); // stations whose ready food left this frame
+            for (var i = 0; i < _stations.Count; i++)
+            {
+                var station = kitchen.Stations[i];
+                var was = _lastStates[i];
+                if (was == StationState.Empty && station.State == StationState.Cooking && _crates.TryGetValue(station.Item!, out var crate))
+                {
+                    _stations[i].Hold(0.25f);
+                    _fx.Fly(station.Item + "_raw", _fx.Local(crate), _fx.Local(_stations[i].Food), 120, 0.25f, 110);
+                }
+                else if (was == StationState.Ready && station.State != StationState.Ready) emptied.Add(i);
+                else if (was == StationState.Burnt && station.State == StationState.Empty)
+                {
+                    var at = _fx.Local(_stations[i].Food);
+                    _fx.Fly(_lastItems[i] + "_burnt", at, at + new Vector2(0, -420), 130, 0.45f, 120, 0.3f);
+                    _fx.Burst("puff", at, 4, 90, 300, 0.5f, 0);
+                }
+            }
+
+            for (var k = 0; k < _trays.Count; k++)
+            {
+                var tray = kitchen.Counter.Trays[k];
+                if (_lastFinished[k] && tray.Items.Count == 0) _served.Add((tray.Dish.Id, _fx.Local(_trays[k].Food)));
+                foreach (var item in Added(_lastTrays[k], tray.Items))
+                {
+                    var from = emptied.Where(i => _lastItems[i] == item).Select(i => _stations[i].Food).FirstOrDefault()
+                        ?? (_crates.TryGetValue(item, out var crate) ? crate : null);
+                    if (from == null) continue;
+                    _trays[k].Hold(0.28f);
+                    _fx.Fly(tray.Dish.Ingredients.Count == 1 ? "dish_" + tray.Dish.Id : KitchenScreen.SpriteOfPart(item), _fx.Local(from), _fx.Local(_trays[k].Food), 120, 0.28f, 90);
+                }
+            }
+            Remember(kitchen);
+        }
+
+        private void Remember(Kitchen kitchen)
+        {
+            _lastStates = kitchen.Stations.Select(s => s.State).ToArray();
+            _lastItems = kitchen.Stations.Select(s => s.Item).ToArray();
+            _lastTrays = kitchen.Counter.Trays.Select(t => t.Items.ToList()).ToArray();
+            _lastFinished = kitchen.Counter.Trays.Select(t => t.IsFinished).ToArray();
+        }
+
+        private static IEnumerable<string> Added(List<string> before, IReadOnlyList<string> now)
+        {
+            var left = new List<string>(before);
+            foreach (var item in now)
+                if (!left.Remove(item)) yield return item;
+        }
+
         private void Crate(string item, string name, float x)
         {
             var crate = _ui.Picture(_pantry, "crate_" + item, x, 0, 234, 184);
+            _crates[item] = crate.transform;
             _ui.MakeButton(crate, () => _onPantry(item));
             _ui.Label(crate.transform, name, 0, -48, 200, 54, 40, Color.white, outlined: true);
         }
