@@ -34,7 +34,7 @@ namespace SizzleStreet.Core.Tests
             var t = new Tutorial();
             Assert.That(t.TapPantry("patty"), Is.True);
             Assert.That(t.Step, Is.EqualTo(TutorialStep.WaitUntilReady));
-            Assert.That(t.Stations[0].State, Is.EqualTo(StationState.Cooking));
+            Assert.That(t.Kitchen.Stations[0].State, Is.EqualTo(StationState.Cooking));
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace SizzleStreet.Core.Tests
             var t = At(TutorialStep.TakePatty);
             Assert.That(t.TapStation(0), Is.True);
             Assert.That(t.Step, Is.EqualTo(TutorialStep.AddBun));
-            Assert.That(t.Counter.Trays.Single(x => x.Items.Count > 0).Items, Is.EqualTo(new[] { "patty" }));
+            Assert.That(t.Kitchen.Counter.Trays.Single(x => x.Items.Count > 0).Items, Is.EqualTo(new[] { "patty" }));
         }
 
         [Test]
@@ -62,7 +62,7 @@ namespace SizzleStreet.Core.Tests
             var t = At(TutorialStep.Serve);
             Assert.That(t.Serve(), Is.True);
             Assert.That(t.Step, Is.EqualTo(TutorialStep.Finished));
-            Assert.That(t.Level.EarnedCoins, Is.EqualTo(15));
+            Assert.That(t.Shift.EarnedCoins, Is.EqualTo(15));
             Assert.That(t.Customer.IsServed, Is.True);
         }
 
@@ -74,9 +74,9 @@ namespace SizzleStreet.Core.Tests
                 var t = At(step);
                 for (var i = 0; i < 600; i++) t.Tick(1);
                 Assert.That(t.Step, Is.EqualTo(step));
-                Assert.That(t.Stations[0].State, Is.Not.EqualTo(StationState.Burnt));
+                Assert.That(t.Kitchen.Stations[0].State, Is.Not.EqualTo(StationState.Burnt));
                 Assert.That(t.Customer.IsWaiting, Is.True);
-                Assert.That(t.Level.Status, Is.EqualTo(LevelStatus.InProgress));
+                Assert.That(t.Shift.IsOver, Is.False);
             }
         }
 
@@ -95,8 +95,8 @@ namespace SizzleStreet.Core.Tests
             for (var step = TutorialStep.CookPatty; step <= TutorialStep.Finished; step++)
             {
                 var t = At(step);
-                var food = t.Counter.Trays.Sum(x => x.Items.Count);
-                var grill = t.Stations[0].State;
+                var food = t.Kitchen.Counter.Trays.Sum(x => x.Items.Count);
+                var grill = t.Kitchen.Stations[0].State;
                 Assert.That(t.TapPantry("sausage"), Is.False);
                 Assert.That(t.TapPantry("fries"), Is.False);
                 Assert.That(t.TapStation(1), Is.False);
@@ -105,8 +105,8 @@ namespace SizzleStreet.Core.Tests
                 if (step != TutorialStep.TakePatty) Assert.That(t.TapStation(0), Is.False);
                 if (step != TutorialStep.Serve) Assert.That(t.Serve(), Is.False);
                 Assert.That(t.Step, Is.EqualTo(step));
-                Assert.That(t.Counter.Trays.Sum(x => x.Items.Count), Is.EqualTo(food));
-                Assert.That(t.Stations[0].State, Is.EqualTo(grill));
+                Assert.That(t.Kitchen.Counter.Trays.Sum(x => x.Items.Count), Is.EqualTo(food));
+                Assert.That(t.Kitchen.Stations[0].State, Is.EqualTo(grill));
             }
         }
     }

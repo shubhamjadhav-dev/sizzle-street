@@ -1,4 +1,4 @@
-#if ADS_AND_SHOP // switched off for now, see D-015 in DECISIONS.md
+#if ADS_AND_SHOP // see D-015 in DECISIONS.md
 #nullable enable
 using System;
 using System.Linq;
@@ -9,7 +9,7 @@ using UnityEngine.Purchasing;
 namespace SizzleStreet.Game
 {
     /// <summary>
-    /// Coin packs from the phone's app store (UC-9). The store is told "delivered" only after the coins are saved;
+    /// Diamond packs from the phone's app store (UC-9). The store is told "delivered" only after the diamonds are saved;
     /// until then it reports the purchase again at every start, so a paid purchase cannot get lost.
     /// </summary>
     internal sealed class Purchases
@@ -20,7 +20,7 @@ namespace SizzleStreet.Game
         private StoreController? _store;
         private bool _connecting;
 
-        /// <param name="deliver">Gets product id and transaction id; returns true once the coins are safely saved.</param>
+        /// <param name="deliver">Gets product id and transaction id; returns true once the diamonds are safely saved.</param>
         /// <param name="tell">Shows a message to the player.</param>
         /// <param name="changed">Prices arrived, or a purchase started or ended.</param>
         public Purchases(Func<string, string, bool> deliver, Action<string> tell, Action changed)
@@ -34,7 +34,7 @@ namespace SizzleStreet.Game
         public bool Busy { get; private set; }
 
         /// <summary>The price in the player's currency, or null if the store does not offer this pack now.</summary>
-        public string? PriceOf(CoinPack pack)
+        public string? PriceOf(DiamondPack pack)
         {
             var product = _store?.GetProductById(pack.Id);
             return product != null && product.availableToPurchase ? product.metadata.localizedPriceString : null;
@@ -43,13 +43,13 @@ namespace SizzleStreet.Game
         /// <summary>Safe to call again: it only tries if the store was not reachable before.</summary>
         public async void Connect()
         {
-            if (_connecting || CoinPack.All.Any(p => PriceOf(p) != null)) return;
+            if (_connecting || DiamondPack.All.Any(p => PriceOf(p) != null)) return;
             _connecting = true;
             try
             {
                 if (_store == null) Listen();
                 await _store!.Connect();
-                _store.FetchProducts(CoinPack.All.Select(p => new ProductDefinition(p.Id, ProductType.Consumable)).ToList());
+                _store.FetchProducts(DiamondPack.All.Select(p => new ProductDefinition(p.Id, ProductType.Consumable)).ToList());
             }
             catch (Exception e) // the store library has no common error type, and a missing store must never stop the game
             {
@@ -61,7 +61,7 @@ namespace SizzleStreet.Game
             }
         }
 
-        public void Buy(CoinPack pack)
+        public void Buy(DiamondPack pack)
         {
             if (Busy) return;
             if (PriceOf(pack) == null)
@@ -90,9 +90,9 @@ namespace SizzleStreet.Game
             {
                 if (order is FailedOrder failed) Debug.LogWarning("The store will report this purchase again: " + failed.FailureReason);
             };
-            _store.OnPurchaseDeferred += _ => End("Your payment is waiting for approval. The coins arrive as soon as it is approved.");
+            _store.OnPurchaseDeferred += _ => End("Your payment is waiting for approval. The diamonds arrive as soon as it is approved.");
             _store.OnPurchaseFailed += order =>
-                End(order.FailureReason == PurchaseFailureReason.UserCancelled ? null : "The purchase did not go through. No coins were added.");
+                End(order.FailureReason == PurchaseFailureReason.UserCancelled ? null : "The purchase did not go through. No diamonds were added.");
         }
 
         private void Deliver(PendingOrder order)

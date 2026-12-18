@@ -13,8 +13,10 @@ namespace SizzleStreet.Core
     /// </summary>
     public static class SaveFile
     {
-        private const int Version = 1;
+        private const int Version = 2;
+        private const int XpPerOldLevel = 100; // version 1 had numbered levels instead of experience
         private const string UpgradePrefix = "upgrade.";
+        private const string DishOffPrefix = "off.";
         private const string PurchasePrefix = "paid.";
         private const string ChecksumPrefix = "checksum=";
 
@@ -23,9 +25,12 @@ namespace SizzleStreet.Core
             if (progress is null) throw new ArgumentNullException(nameof(progress));
             var body = new StringBuilder();
             AppendLine(body, "version", Version);
-            AppendLine(body, "level", progress.LevelNumber);
+            AppendLine(body, "xp", progress.Xp);
             AppendLine(body, "coins", progress.Wallet.Coins);
+            AppendLine(body, "diamonds", progress.Wallet.Diamonds);
             AppendLine(body, "tutorial", progress.TutorialSeen ? 1 : 0);
+            AppendLine(body, "freediamonds", progress.FreeDiamondsAvailable ? 1 : 0);
+            foreach (var id in progress.DishesOff) AppendLine(body, DishOffPrefix + id, 1);
             foreach (var id in progress.Shop.Ids) AppendLine(body, UpgradePrefix + id, progress.Shop.GetLevel(id));
             for (var i = 0; i < progress.DeliveredPurchases.Count; i++) AppendLine(body, PurchasePrefix + progress.DeliveredPurchases[i], i);
             return Seal(body.ToString());
@@ -79,18 +84,29 @@ namespace SizzleStreet.Core
                 if (!values.TryAdd(line.Substring(0, equals), value)) return null;
             }
 
-            if (!values.TryGetValue("version", out var version) || version != Version) return null;
-            if (!values.TryGetValue("level", out var level) || level < 1) return null;
+            if (!values.TryGetValue("version", out var version) || !TryReadXp(values, version, out var xp)) return null;
             if (!values.TryGetValue("coins", out var coins)) return null;
 
             var upgrades = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var pair in values)
                 if (pair.Key.StartsWith(UpgradePrefix, StringComparison.Ordinal)) upgrades.Add(pair.Key.Substring(UpgradePrefix.Length), pair.Value);
-            // Saves from before the tutorial existed: only someone still on level 1 needs it.
-            var tutorialSeen = values.TryGetValue("tutorial", out var seen) ? seen > 0 : level > 1;
+            // The oldest saves do not say whether the tutorial was seen: only someone who never won a level needs it.
+            var tutorialSeen = values.TryGetValue("tutorial", out var seen) ? seen > 0 : xp > 0;
+            var diamonds = values.TryGetValue("diamonds", out var saved) ? saved : 0;
+            var freeDiamonds = !values.TryGetValue("freediamonds", out var free) || free > 0;
+            var dishesOff = values.Keys.Where(k => k.StartsWith(DishOffPrefix, StringComparison.Ordinal)).Select(k => k.Substring(DishOffPrefix.Length));
             var purchases = values.Where(v => v.Key.StartsWith(PurchasePrefix, StringComparison.Ordinal))
                 .OrderBy(v => v.Value).Select(v => v.Key.Substring(PurchasePrefix.Length));
-            return new PlayerProgress(level, coins, upgrades, tutorialSeen, purchases);
+            return new PlayerProgress(xp, coins, upgrades, tutorialSeen, purchases, freeDiamonds, dishesOff, diamonds);
+        }
+
+        private static bool TryReadXp(IReadOnlyDictionary<string, int> values, int version, out int xp)
+        {
+            if (version == Version) return values.TryGetValue("xp", out xp);
+            xp = 0;
+            if (version != 1 || !values.TryGetValue("level", out var level) || level < 1) return false;
+            xp = (int)Math.Min(int.MaxValue, (level - 1L) * XpPerOldLevel);
+            return true;
         }
 
         /// <summary>Whole numbers from 0 up, written the same way whatever language the phone uses.</summary>

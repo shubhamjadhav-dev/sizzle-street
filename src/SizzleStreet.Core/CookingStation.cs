@@ -22,6 +22,9 @@ namespace SizzleStreet.Core
             _burnAfterSeconds = burnAfterSeconds;
         }
 
+        /// <summary>A station where food never burns, such as a blender.</summary>
+        public CookingStation(string id, double cookSeconds) : this(id, cookSeconds, burnAfterSeconds: 1) => _burnAfterSeconds = double.PositiveInfinity;
+
         public string Id { get; }
         public StationState State { get; private set; } = StationState.Empty;
         public string? Item { get; private set; }

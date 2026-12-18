@@ -53,10 +53,11 @@ namespace SizzleStreet.Core.Tests
         {
             var shop = UpgradeShop.CreateDefault();
             var wallet = new Wallet(1000);
-            shop.Purchase(UpgradeIds.FasterStove, wallet);
-            shop.Purchase(UpgradeIds.ComfyChairs, wallet);
+            foreach (var id in shop.Ids) shop.Purchase(id, wallet);
             Assert.That(shop.CookSpeedMultiplier, Is.EqualTo(1.25).Within(1e-9));
             Assert.That(shop.PatienceMultiplier, Is.EqualTo(1.2).Within(1e-9));
+            Assert.That(shop.BurnTimeMultiplier, Is.EqualTo(1.25).Within(1e-9));
+            Assert.That(shop.ExtraPerDish, Is.EqualTo(1));
         }
 
         [Test]
@@ -70,6 +71,14 @@ namespace SizzleStreet.Core.Tests
             shop.Purchase("pan", wallet);
             Assert.That(shop.GetNextCost("pan"), Is.Null);
             Assert.That(shop.GetNextCost("rocket-oven"), Is.Null);
+        }
+
+        [Test]
+        public void Wallet_WrongDiamondAmounts_Throw()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet(0, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet().AddDiamonds(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Wallet().TrySpendDiamonds(-1));
         }
 
         [Test]

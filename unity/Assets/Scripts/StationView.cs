@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace SizzleStreet.Game
 {
-    /// <summary>A grill or fryer: shows the food changing from raw to cooked to burnt.</summary>
+    /// <summary>A grill, fryer or blender: shows the food changing from raw to cooked to burnt.</summary>
     internal sealed class StationView
     {
         private const float BarWidth = 220;
@@ -15,14 +15,18 @@ namespace SizzleStreet.Game
         private readonly Image _food, _steam, _smoke, _bar;
         private readonly GameObject _barRoot;
         private readonly Text _status;
+        private readonly bool _hot;
         private float _time;
 
-        public StationView(Ui ui, Transform parent, string sprite, float x, float foodY, Action onTap)
+        public StationView(Ui ui, Transform parent, string sprite, float x, Action onTap)
         {
             _ui = ui;
-            var root = ui.Picture(parent, sprite, x, -180, 336, 252);
+            _hot = sprite != "blender";
+            var foodY = sprite == "fryer" ? 64 : sprite == "grill" ? 40 : 34;
+            var foodSize = _hot ? 160 : 118; // fits inside the jar
+            var root = ui.Picture(parent, sprite, x, 0, 336, 252);
             ui.MakeButton(root, onTap);
-            _food = ui.Picture(root.transform, "patty_raw", 0, foodY, 160, 160);
+            _food = ui.Picture(root.transform, "patty_raw", 0, foodY, foodSize, foodSize);
             _steam = ui.Picture(root.transform, "steam", 0, foodY + 60, 110, 110);
             _smoke = ui.Picture(root.transform, "smoke", 0, foodY + 60, 170, 136);
             var back = ui.Pill(root.transform, "BarBack", 0, -112, BarWidth + 10, 30, Ui.Ink);
@@ -46,8 +50,10 @@ namespace SizzleStreet.Game
             }
             var foodScale = state == StationState.Ready ? 1.08f + 0.08f * wave : 1f;
             _food.transform.localScale = new Vector3(foodScale, foodScale, 1);
+            var shake = !_hot && state == StationState.Cooking ? 4 * Mathf.Sin(_time * 60) : 0;
+            _food.rectTransform.anchoredPosition = new Vector2(shake, _food.rectTransform.anchoredPosition.y);
 
-            _steam.gameObject.SetActive(state == StationState.Cooking || state == StationState.Ready);
+            _steam.gameObject.SetActive(_hot && (state == StationState.Cooking || state == StationState.Ready));
             _steam.color = new Color(1, 1, 1, 0.55f + 0.25f * wave);
             _smoke.gameObject.SetActive(state == StationState.Burnt);
 

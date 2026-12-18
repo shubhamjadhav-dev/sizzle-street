@@ -1,0 +1,115 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SizzleStreet.Core
+{
+    /// <summary>One shift in the kitchen: the time left, customers, serving, combo and what was earned. There is no goal to miss.</summary>
+    public sealed class Shift
+    {
+        public const double DefaultSeconds = 90;
+
+        private readonly List<Customer> _customers = new List<Customer>();
+        private readonly int _extraPerDish, _extraPercent, _tipMultiplier;
+
+        /// <param name="extraPerDish">Coins added to every dish, from the Fresh Ingredients upgrade.</param>
+        /// <param name="extraPercent">Raises everything a dish pays, from the Golden Plates upgrade.</param>
+        /// <param name="tipMultiplier">2 doubles the tips, from the VIP Lounge upgrade.</param>
+        public Shift(double seconds = DefaultSeconds, int extraPerDish = 0, int extraPercent = 0, int tipMultiplier = 1)
+        {
+            if (!(seconds > 0) || double.IsInfinity(seconds)) throw new ArgumentOutOfRangeException(nameof(seconds));
+            if (extraPerDish < 0) throw new ArgumentOutOfRangeException(nameof(extraPerDish));
+            if (extraPercent < 0) throw new ArgumentOutOfRangeException(nameof(extraPercent));
+            if (tipMultiplier < 1) throw new ArgumentOutOfRangeException(nameof(tipMultiplier));
+            TimeRemaining = seconds;
+            _extraPerDish = extraPerDish;
+            _extraPercent = extraPercent;
+            _tipMultiplier = tipMultiplier;
+        }
+
+        public bool IsOver { get; private set; }
+        public double TimeRemaining { get; private set; }
+        public int EarnedCoins { get; private set; }
+
+        /// <summary>Experience: the prices of the dishes served, without tips and extras.</summary>
+        public int EarnedXp { get; private set; }
+        public int DishesServed { get; private set; }
+        public int Combo { get; private set; }
+        public int LostCustomers { get; private set; }
+        public IReadOnlyList<Customer> Customers => _customers;
+
+        public Customer AddCustomer(Customer customer)
+        {
+            if (customer is null) throw new ArgumentNullException(nameof(customer));
+            _customers.Add(customer);
+            return customer;
+        }
+
+        public void Tick(double deltaSeconds)
+        {
+            TimeMath.ValidateDelta(deltaSeconds, nameof(deltaSeconds));
+            if (IsOver) return;
+
+            foreach (var customer in _customers)
+            {
+                if (customer.Tick(deltaSeconds))
+                {
+                    LostCustomers++;
+                    Combo = 0;
+                }
+            }
+
+            TimeRemaining = Math.Max(0, TimeRemaining - deltaSeconds);
+            if (TimeRemaining <= TimeMath.Epsilon)
+            {
+                TimeRemaining = 0;
+                IsOver = true;
+            }
+        }
+
+        /// <summary>Gives a finished dish to the waiting customer who ordered it and has the least patience left.</summary>
+        public ServeResult Serve(ServingTray tray)
+        {
+            if (tray is null) throw new ArgumentNullException(nameof(tray));
+            if (IsOver) return ServeResult.Fail(ServeError.ShiftOver);
+            if (!tray.IsFinished) return ServeResult.Fail(ServeError.NotFinished);
+            var customer = _customers.Where(c => c.Wants(tray.Dish)).OrderBy(c => c.PatienceRemaining).FirstOrDefault();
+            return customer is null ? ServeResult.Fail(ServeError.NobodyWants) : ServeResult.Ok(HandOver(customer, tray), customer);
+        }
+
+        /// <summary>Gives one customer every finished dish they still want.</summary>
+        public ServeResult ServeAll(Customer customer, IEnumerable<ServingTray> trays)
+        {
+            if (customer is null) throw new ArgumentNullException(nameof(customer));
+            if (trays is null) throw new ArgumentNullException(nameof(trays));
+            if (IsOver) return ServeResult.Fail(ServeError.ShiftOver);
+            if (!_customers.Contains(customer)) return ServeResult.Fail(ServeError.UnknownCustomer);
+            if (customer.HasLeft) return ServeResult.Fail(ServeError.CustomerGone);
+            if (customer.IsServed) return ServeResult.Fail(ServeError.AlreadyServed);
+
+            var coins = 0;
+            var served = false;
+            foreach (var tray in trays)
+            {
+                if (!tray.IsFinished || !customer.Wants(tray.Dish)) continue;
+                coins += HandOver(customer, tray);
+                served = true;
+            }
+            return served ? ServeResult.Ok(coins, customer) : ServeResult.Fail(ServeError.NotFinished);
+        }
+
+        private int HandOver(Customer customer, ServingTray tray)
+        {
+            var coins = Payout.Calculate(tray.Dish.Price, customer.PatienceRatio, Combo, _tipMultiplier) + _extraPerDish;
+            coins += (coins * _extraPercent + 99) / 100; // rounded up
+            customer.Deliver(tray.Dish);
+            tray.Clear();
+            EarnedCoins += coins;
+            EarnedXp += tray.Dish.Price;
+            DishesServed++;
+            Combo++;
+            return coins;
+        }
+    }
+}

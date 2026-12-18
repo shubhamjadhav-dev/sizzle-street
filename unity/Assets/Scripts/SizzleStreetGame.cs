@@ -15,16 +15,16 @@ namespace SizzleStreet.Game
     internal sealed class SizzleStreetGame : MonoBehaviour
     {
         private const int SeatCount = 3;
+        private const float MessageY = 488;
 
         private enum Phase { Shop, Tutorial, Playing, Results }
 
         private readonly Customer?[] _seats = new Customer?[SeatCount];
         private readonly int[] _looks = new int[SeatCount];
-        private ServingCounter _counter = LevelRules.CreateCounter();
 
         private Phase _phase = Phase.Shop;
-        private Level? _level;
-        private CookingStation[] _stations = Array.Empty<CookingStation>();
+        private Shift? _shift;
+        private Kitchen? _cooking;
         private int _customerCount;
         private float _messageTimer;
         private Tutorial? _tutorial;
@@ -38,11 +38,12 @@ namespace SizzleStreet.Game
 #if ADS_AND_SHOP
         private Ads _ads = null!;
         private Purchases _purchases = null!;
-        private CoinShopScreen _coinShop = null!;
+        private DiamondShopScreen _diamondShop = null!;
         private AskPanel _ask = null!;
 #endif
         private TutorialView _tutorialView = null!;
         private ShopScreen _shopScreen = null!;
+        private MenuScreen _menu = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
         private GameObject _awning = null!;
@@ -64,7 +65,7 @@ namespace SizzleStreet.Game
             TellAboutLoading(loaded.Outcome);
 #if ADS_AND_SHOP
             _ads = new Ads();
-            _purchases = new Purchases(DeliverPurchase, text => Flash(text, 5), ShowCoins);
+            _purchases = new Purchases(DeliverPurchase, text => Flash(text, 5), ShowWallet);
             // If nothing can be saved (the save is from a newer version), nothing may be sold either.
             if (_store.CanSave) _purchases.Connect();
 #endif
@@ -75,7 +76,7 @@ namespace SizzleStreet.Game
             switch (outcome)
             {
                 case LoadOutcome.RestoredFromBackup: Flash("Your last save was damaged, so we used the one before it.", 6); break;
-                case LoadOutcome.StartedOver: Flash("Sorry, your save was damaged and could not be opened. Starting from level 1.", 8); break;
+                case LoadOutcome.StartedOver: Flash("Sorry, your save was damaged and could not be opened. Starting from the beginning.", 8); break;
                 case LoadOutcome.NewerVersion: Flash("Your save is from a newer version. Please update the game to continue it.", 8); break;
             }
         }
@@ -118,17 +119,18 @@ namespace SizzleStreet.Game
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, Play, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnCoins);
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, SwitchUpgrades, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
-            _kitchen = new KitchenScreen(ui, safe, _counter.Trays, ServeCustomer, TapStation, TapPantry, TapTray);
+            _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
-            _results = new ResultsScreen(ui, safe, Continue, OnDouble);
+            _results = new ResultsScreen(ui, safe, Continue, OnBonus);
+            _menu = new MenuScreen(ui, safe, ToggleDish, CloseMenu);
 #if ADS_AND_SHOP
-            _coinShop = new CoinShopScreen(ui, safe, GetFreeCoins, pack => _purchases.Buy(pack), AskAboutAds, CloseCoinShop);
+            _diamondShop = new DiamondShopScreen(ui, safe, GetFreeDiamonds, BuyDiamonds, AskAboutAds, CloseDiamondShop);
             _ask = new AskPanel(ui, safe);
 #endif
 
-            var message = ui.Picture(safe, "panel_dark", 0, -300, 1000, 92);
+            var message = ui.Picture(safe, "panel_dark", 0, MessageY, 1000, 92);
             _messageRoot = message.gameObject;
             _message = ui.Label(message.transform, "", 0, 0, 920, 70, 42, new Color(1f, 0.95f, 0.82f));
             _messageRoot.SetActive(false);
@@ -145,10 +147,10 @@ namespace SizzleStreet.Game
             _awning.SetActive(inKitchen);
             if (!inKitchen) _sounds.StopCooking();
             _messageTimer = 0;
-            // In the kitchen, messages sit between the customers and the food so they cover neither.
-            ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : -300);
-            if (phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
-            if (phase == Phase.Results && _level != null) _results.Show(_level, OnDouble == null ? 0 : _progress.DoubleReward);
+            _messageRoot.SetActive(false);
+            // In the kitchen, messages sit between the customers and the food; elsewhere above the buttons. They never cover what you tap.
+            ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : MessageY);
+            if (phase == Phase.Shop) _shopScreen.Show(_progress);
         }
 
         private void Update()
@@ -160,10 +162,10 @@ namespace SizzleStreet.Game
             _messageRoot.SetActive(_messageTimer > 0);
             var dt = Time.deltaTime;
             if (_phase == Phase.Tutorial) UpdateTutorial(dt);
-            if (_phase != Phase.Playing || _level == null) return;
+            if (_phase != Phase.Playing || _shift == null || _cooking == null) return;
 
-            _level.Tick(dt);
-            foreach (var station in _stations) station.Tick(dt);
+            _shift.Tick(dt);
+            if (_cooking.Tick(dt) > 0) _sounds.Play("take");
 
             for (var i = 0; i < _seats.Length; i++)
             {
@@ -178,25 +180,26 @@ namespace SizzleStreet.Game
             if (customer != null)
             {
                 _looks[seat] = _customerCount++;
-                _seats[seat] = _level.AddCustomer(customer);
+                _seats[seat] = _shift.AddCustomer(customer);
                 _sounds.Play("arrive");
             }
 
-            _kitchen.Show(_level, _progress.LevelNumber, _seats, _looks, _stations, _counter, dt);
-            _sounds.Cooking(_stations, dt);
-            _sounds.Countdown(_level.TimeRemaining);
+            _kitchen.Show(_shift, _progress.Xp, _seats, _looks, _cooking, dt);
+            _sounds.Cooking(_cooking.Stations, dt);
+            _sounds.Countdown(_shift.TimeRemaining);
 
-            if (_level.Status == LevelStatus.InProgress) return;
-            _progress.FinishLevel(_level);
+            if (!_shift.IsOver) return;
+            var unlocked = _progress.FinishShift(_shift);
             GoTo(Phase.Results);
-            _sounds.Play(_level.Status == LevelStatus.Won ? "win" : "lose");
+            _results.Show(_shift, _progress, unlocked, showBonus: OnBonus != null);
+            _sounds.Play(_shift.DishesServed > 0 ? "win" : "lose");
             Save();
         }
 
         private void Play()
         {
             _sounds.Play("tap");
-            if (_progress.TutorialSeen) StartLevel();
+            if (_progress.TutorialSeen) StartShift();
             else StartTutorial(thenPlay: true);
         }
 
@@ -210,6 +213,7 @@ namespace SizzleStreet.Game
         {
             if (!thenPlay) _sounds.Play("tap");
             _tutorial = new Tutorial();
+            _kitchen.Build(_tutorial.Kitchen);
             _playAfterTutorial = thenPlay;
             _tipsTimer = 1.2f;
             Array.Clear(_seats, 0, _seats.Length);
@@ -224,9 +228,9 @@ namespace SizzleStreet.Game
         {
             if (_tutorial == null) return;
             _tutorial.Tick(dt);
-            _kitchen.Show(_tutorial.Level, 0, _seats, _looks, _tutorial.Stations, _tutorial.Counter, dt);
+            _kitchen.Show(_tutorial.Shift, 0, _seats, _looks, _tutorial.Kitchen, dt);
             _tutorialView.Show(_tutorial.Step, dt);
-            _sounds.Cooking(_tutorial.Stations, dt);
+            _sounds.Cooking(_tutorial.Kitchen.Stations, dt);
             if (_tutorial.Step != TutorialStep.Finished || _tipsTimer <= 0) return;
             _tipsTimer -= dt; // let the coins fly before the card covers them
             if (_tipsTimer <= 0) _tutorialView.ShowTips();
@@ -250,7 +254,7 @@ namespace SizzleStreet.Game
             _tutorial = null;
             var firstTime = !_progress.TutorialSeen;
             _progress.MarkTutorialSeen();
-            if (_playAfterTutorial) StartLevel();
+            if (_playAfterTutorial) StartShift();
             else GoTo(Phase.Shop);
             if (firstTime) Save();
         }
@@ -268,13 +272,14 @@ namespace SizzleStreet.Game
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
         }
 
-        private void StartLevel()
+        private void StartShift()
         {
-            _level = LevelRules.CreateLevel(_progress.LevelNumber);
-            _stations = LevelRules.CreateStations(_progress.Shop.CookSpeedMultiplier);
-            _arrivals = new CustomerArrivals(LevelRules.Menu, Environment.TickCount, _progress.Shop.PatienceMultiplier, LevelRules.MaxDishes(_progress.LevelNumber));
+            var menu = _progress.Menu;
+            _shift = new Shift(extraPerDish: _progress.Shop.ExtraPerDish, extraPercent: _progress.Shop.ExtraPercent, tipMultiplier: _progress.Shop.TipMultiplier);
+            _cooking = new Kitchen(menu, _progress.Shop);
+            _arrivals = new CustomerArrivals(menu, Environment.TickCount, _progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(_progress.ChefLevel));
+            _kitchen.Build(_cooking);
             Array.Clear(_seats, 0, _seats.Length);
-            _counter = LevelRules.CreateCounter();
             GoTo(Phase.Playing);
 #if ADS_AND_SHOP
             _ads.Prepare();
@@ -289,27 +294,16 @@ namespace SizzleStreet.Game
                 TutorialTap(_tutorial.TapPantry(item), "place");
                 return;
             }
-            switch (item)
+            if (_cooking == null) return;
+            var result = _cooking.Take(item);
+            if (result.Success) _sounds.Play("place");
+            else if (result.Error == StationError.NoRoom) Complain(NoRoomFor(item));
+            else Complain(KitchenRules.StationFor(item) switch
             {
-                case "bun":
-                case "roll":
-                    if (_counter.Place(item)) _sounds.Play("place");
-                    else Complain(NoRoomFor(item));
-                    break;
-                case "fries": PutOnStation(item, "The fryer is busy.", 2); break;
-                default: PutOnStation(item, "Both grills are busy.", 0, 1); break;
-            }
-        }
-
-        private void PutOnStation(string item, string busyMessage, params int[] stationIndexes)
-        {
-            foreach (var index in stationIndexes)
-            {
-                if (!_stations[index].Start(item).Success) continue;
-                _sounds.Play("place");
-                return;
-            }
-            Complain(busyMessage);
+                "fryer" => "The fryer is busy.",
+                "blender" => "The blender is busy.",
+                _ => "Both grills are busy.",
+            });
         }
 
         private static string NoRoomFor(string item) => item switch
@@ -317,6 +311,8 @@ namespace SizzleStreet.Game
             "fries" => "Both fries stands are full. Serve one first.",
             "bun" => "Both burger trays already have a bun.",
             "patty" => "Both burger trays already have a patty.",
+            "cola" => "Both cola places are full. Serve one first.",
+            "fruit" => "Both smoothie places are full. Serve one first.",
             "roll" => "Both hot dog trays already have a roll.",
             _ => "Both hot dog trays already have a sausage.",
         };
@@ -328,28 +324,25 @@ namespace SizzleStreet.Game
                 TutorialTap(_tutorial.TapStation(index), "take");
                 return;
             }
-            var station = _stations[index];
-            if (station.State == StationState.Ready && !_counter.HasRoomFor(station.Item!))
+            if (_cooking == null) return;
+            var station = _cooking.Stations[index];
+            var result = _cooking.Collect(index);
+            if (result.Success)
             {
-                Complain(NoRoomFor(station.Item!) + " It can still burn!");
-                return;
-            }
-            var result = station.Collect();
-            if (result.Success && result.Item != null)
-            {
-                _counter.Place(result.Item);
                 _sounds.Play("take");
                 return;
             }
             switch (result.Error)
             {
+                case StationError.NoRoom:
+                    Complain(NoRoomFor(station.Item!) + (station.Id == "blender" ? "" : " It can still burn!"));
+                    break;
                 case StationError.Burnt:
-                    station.Discard();
                     _sounds.Play("tap");
                     Flash("Burnt! Thrown in the bin.");
                     break;
                 case StationError.StillCooking: Complain("Still cooking..."); break;
-                default: Complain("Empty. Tap a crate below to cook something."); break;
+                default: Complain("Empty. Tap the food below to make something."); break;
             }
         }
 
@@ -357,12 +350,12 @@ namespace SizzleStreet.Game
         {
             if (_tutorial != null)
             {
-                ServeInTutorial(_tutorial.Counter.Trays[index].IsFinished);
+                ServeInTutorial(_tutorial.Kitchen.Counter.Trays[index].IsFinished);
                 return;
             }
-            if (_level == null) return;
-            var tray = _counter.Trays[index];
-            AfterServing(_level.Serve(tray), tray.Items.Count == 0 ? HowToMake(tray.Dish) : "Not finished yet. " + HowToMake(tray.Dish));
+            if (_shift == null || _cooking == null) return;
+            var tray = _cooking.Counter.Trays[index];
+            AfterServing(_shift.Serve(tray), tray.Items.Count == 0 ? HowToMake(tray.Dish) : "Not finished yet. " + HowToMake(tray.Dish));
         }
 
         private void ServeCustomer(int seat)
@@ -373,14 +366,14 @@ namespace SizzleStreet.Game
                 return;
             }
             var customer = _seats[seat];
-            if (_level != null && customer != null) AfterServing(_level.ServeAll(customer, _counter.Trays), "Nothing is ready for this customer yet.");
+            if (_shift != null && _cooking != null && customer != null) AfterServing(_shift.ServeAll(customer, _cooking.Counter.Trays), "Nothing is ready for this customer yet.");
         }
 
         private void ServeInTutorial(bool rightPlace)
         {
             if (_tutorial == null || !TutorialTap(rightPlace && _tutorial.Serve(), "coins")) return;
             _seats[0] = null;
-            _kitchen.Celebrate(0, _tutorial.Level.EarnedCoins);
+            _kitchen.Celebrate(0, _tutorial.Shift.EarnedCoins);
         }
 
         private void AfterServing(ServeResult result, string notFinished)
@@ -399,7 +392,7 @@ namespace SizzleStreet.Game
                 ServeError.NobodyWants => "Nobody is waiting for this. It stays here until someone orders it.",
                 ServeError.CustomerGone => "Too late, they left.",
                 ServeError.AlreadyServed => "Already served.",
-                ServeError.LevelOver => "Time's up!",
+                ServeError.ShiftOver => "Time's up!",
                 _ => result.Error.ToString(),
             });
         }
@@ -408,32 +401,34 @@ namespace SizzleStreet.Game
         {
             "burger" => "A burger needs a patty and a bun.",
             "hotdog" => "A hot dog needs a sausage and a roll.",
+            "cola" => "Tap the cola machine to pour one.",
+            "smoothie" => "Tap the fruit to blend a smoothie.",
             _ => "Fry a potato to fill this stand.",
         };
 
-        // Ads and the coin shop are switched off for now (D-015). Without these two, their buttons are not shown.
+        // Without ADS_AND_SHOP (D-015) these two are null, and the buttons for diamonds, elite upgrades and ads are not shown.
 #if ADS_AND_SHOP
-        private Action? OnCoins => OpenCoinShop;
-        private Action? OnDouble => DoubleCoins;
+        private Action? OnDiamonds => OpenDiamondShop;
+        private Action? OnBonus => GetBonus;
 
-        private void OpenCoinShop()
+        private void OpenDiamondShop()
         {
             _sounds.Play("tap");
             if (_store.CanSave) _purchases.Connect();
-            _coinShop.SetVisible(true);
-            ShowCoins();
+            _diamondShop.SetVisible(true);
+            ShowWallet();
         }
 
-        private void CloseCoinShop()
+        private void CloseDiamondShop()
         {
             _sounds.Play("tap");
-            _coinShop.SetVisible(false);
+            _diamondShop.SetVisible(false);
         }
 
-        private void ShowCoins()
+        private void ShowWallet()
         {
-            if (_phase == Phase.Shop) _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
-            if (_coinShop.Visible) _coinShop.Show(_progress.Wallet, _purchases);
+            if (_phase == Phase.Shop) _shopScreen.Show(_progress);
+            if (_diamondShop.Visible) _diamondShop.Show(_progress, _purchases);
         }
 
         /// <summary>Returns true once the purchase is paid out and safely on the device.</summary>
@@ -441,27 +436,39 @@ namespace SizzleStreet.Game
         {
             var outcome = _progress.Deliver(productId, transactionId);
             if (outcome == DeliveryOutcome.UnknownProduct) return false;
-            // Saved twice, so that the backup copy has the paid coins too.
+            // Saved twice, so that the backup copy has the paid diamonds too.
             if (!Save() || !Save()) return false;
             if (outcome == DeliveryOutcome.Delivered)
             {
                 _sounds.Play("buy");
-                Flash("Thank you! Your coins were added.", 4);
+                Flash("Thank you! Your diamonds were added.", 4);
             }
-            ShowCoins();
+            ShowWallet();
             return true;
         }
 
-        private void DoubleCoins() => WatchAd(() =>
+        private void GetBonus() => WatchAd(() =>
         {
-            var added = _progress.ClaimDouble();
-            _results.ShowDoubled(added);
-            return added;
+            var added = _progress.ClaimBonus();
+            _results.ShowBonusAdded(added);
+            return "+" + added + " coins!";
         });
 
-        private void GetFreeCoins() => WatchAd(_progress.ClaimFreeCoins);
+        private void GetFreeDiamonds()
+        {
+            if (_progress.DiamondsNeeded == 0) Complain("You have enough diamonds for every elite upgrade.");
+            else if (_progress.FreeDiamondsAvailable) WatchAd(() => "+" + _progress.ClaimFreeDiamonds() + " diamonds!");
+            else Complain("You already had these. They come back after your next shift.");
+        }
 
-        private void WatchAd(Func<int> reward)
+        private void BuyDiamonds(DiamondPack pack)
+        {
+            if (_progress.DiamondsNeeded == 0) Complain("You have enough diamonds for every elite upgrade.");
+            else _purchases.Buy(pack);
+        }
+
+        /// <param name="reward">Pays out the reward and says what it was.</param>
+        private void WatchAd(Func<string> reward)
         {
             if (_ads.Busy) return;
             _sounds.Play("tap");
@@ -479,9 +486,9 @@ namespace SizzleStreet.Game
                     case AdOutcome.Earned:
                         var added = reward();
                         Save();
-                        ShowCoins();
+                        ShowWallet();
                         _sounds.Play("coins");
-                        Flash("+" + added + " coins!", 3);
+                        Flash(added, 3);
                         break;
                     case AdOutcome.ClosedEarly: Flash("The ad was closed early, so there is no reward. You can try again.", 5); break;
                     default: Flash("No ad is available right now. Please try again later.", 5); break;
@@ -492,7 +499,7 @@ namespace SizzleStreet.Game
         private void AskAboutAds() => AskAboutAds(_ads.ShowPrivacyOptions);
 
         private void AskAboutAds(Action whenAgreed) => _ask.Ask("Ads for rewards",
-            "Ads only play when you ask for one. They come from Google AdMob, which uses data from this device, such as its advertising ID, to choose and count ads.\nYou can change this in the coin shop. The whole game works without ads.",
+            "Ads only play when you ask for one. They come from Google AdMob, which uses data from this device, such as its advertising ID, to choose and count ads.\nYou can change this in the diamond shop. The whole game works without ads.",
             "Allow ads", () =>
             {
                 _ads.SetAgreed(true);
@@ -504,17 +511,56 @@ namespace SizzleStreet.Game
                 _ads.SetAgreed(false);
             });
 #else
-        private Action? OnCoins => null;
-        private Action? OnDouble => null;
+        private Action? OnDiamonds => null;
+        private Action? OnBonus => null;
 #endif
 
         private void Buy(string upgradeId)
         {
             var result = _progress.Shop.Purchase(upgradeId, _progress.Wallet);
             _sounds.Play(result.Success ? "buy" : "wrong");
-            Flash(result.Success ? "Upgraded!" : result.Error == PurchaseError.InsufficientCoins ? "Not enough coins yet. Play a level to earn more." : "Already at the top level.");
-            _shopScreen.Show(_progress.Shop, _progress.Wallet, _progress.LevelNumber);
+            Flash(result.Error switch
+            {
+                PurchaseError.None => "Upgraded!",
+                PurchaseError.InsufficientCoins => "Not enough coins yet. Open the kitchen to earn more.",
+                PurchaseError.InsufficientDiamonds => "Not enough diamonds yet. Tap + to get some.",
+                _ => "You already have this.",
+            });
+            _shopScreen.Show(_progress);
             if (result.Success) Save();
+        }
+
+        private void SwitchUpgrades()
+        {
+            _sounds.Play("tap");
+            _shopScreen.SwitchUpgrades();
+        }
+
+        private void OpenMenu()
+        {
+            _sounds.Play("tap");
+            _menu.Show(_progress);
+            _menu.SetVisible(true);
+        }
+
+        private void CloseMenu()
+        {
+            _sounds.Play("tap");
+            _menu.SetVisible(false);
+        }
+
+        private void ToggleDish(string dishId)
+        {
+            switch (_progress.ToggleDish(dishId))
+            {
+                case MenuOutcome.Changed:
+                    _sounds.Play("place");
+                    Save();
+                    break;
+                case MenuOutcome.LastDish: Complain("Your restaurant has to sell something."); break;
+                default: Complain("Cook more to reach the chef level for this dish."); break;
+            }
+            _menu.Show(_progress);
         }
 
         private void Complain(string text)
