@@ -69,6 +69,8 @@ Main flow:
 4. Player taps the station and receives the cooked item.
 
 **Error flow E1 — station busy:** in step 1 the station already holds an item → the start is rejected with `StationBusy`; the existing item is untouched.
+While the food is ready it shows more and more clearly that it will burn soon.
+
 **Error flow E2 — food burnt:** the player waits too long after step 3 → station becomes *Burnt*; tapping it returns `Burnt`, gives nothing and throws the food away.
 
 Drinks do not burn: cola is poured at once, and a smoothie waits in the blender.

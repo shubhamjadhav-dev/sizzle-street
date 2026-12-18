@@ -144,6 +144,31 @@ namespace SizzleStreet.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new CookingStation("grill", 0, 2));
         }
         [Test]
+        public void BurnProgress_GrowsFromReadyUntilBurnt() // UC-1: the player sees it coming
+        {
+            var station = new CookingStation("grill", cookSeconds: 2, burnAfterSeconds: 4);
+            Assert.That(station.BurnProgress, Is.EqualTo(0));
+            station.Start("patty");
+            station.Tick(2);
+            Assert.That(station.BurnProgress, Is.EqualTo(0).Within(1e-9));
+            station.Tick(3);
+            Assert.That(station.BurnProgress, Is.EqualTo(0.75).Within(1e-9));
+            station.Tick(5);
+            Assert.That(station.BurnProgress, Is.EqualTo(1));
+            station.Discard();
+            Assert.That(station.BurnProgress, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void BurnProgress_StationWithoutBurnTime_StaysZero()
+        {
+            var station = new CookingStation("blender", cookSeconds: 1);
+            station.Start("fruit");
+            station.Tick(100);
+            Assert.That(station.BurnProgress, Is.EqualTo(0));
+        }
+
+        [Test]
         public void Tick_StationWithoutBurnTime_NeverBurns()
         {
             var blender = new CookingStation("blender", cookSeconds: 5);
