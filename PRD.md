@@ -39,7 +39,7 @@ progression comes from coins and experience earned in the kitchen, and failure i
 - **Two currencies (D-017).** Coins are won by cooking and buy the normal upgrades; they are not for sale. Diamonds buy the elite upgrades.
 - **Diamond packs**, bought with real money through the app store. The smallest (about ₹50) pays for one elite upgrade with some to spare. Rewarded ads give a few diamonds too.
 
-All food and every normal upgrade can be reached without paying or watching. Elite upgrades make the work easier but are never needed, and can be reached without money through rewarded ads (Constitution Art. 1). Paying and watching never give experience, so food is only unlocked by cooking. Cosmetics may follow later.
+All food and every normal upgrade can be reached without paying or watching. Elite upgrades make the work easier but are never needed, and can be reached without money: every new chef level gives 5 diamonds, and rewarded ads give a few more (Constitution Art. 1). Paying and watching never give experience, so food is only unlocked by cooking. Cosmetics may follow later.
 
 ## 4. Non-goals for the MVP
 
@@ -185,6 +185,7 @@ Main flow:
 1. Every dish served gives experience equal to its price. Tips, upgrades, ads and purchases do not change it.
 2. At 100 experience the player becomes a level 2 chef, at 300 level 3, at 600 level 4, at 1000 level 5, and so on.
 3. When the shift ends and a new level unlocks food, the player is told what is new and it is on the menu from the next shift.
+4. Every new chef level gives 5 diamonds; reaching two levels in one shift gives 10. The results screen says so.
 
 **Error flow E1 — shift left early:** nothing from that shift counts (UC-5).
 

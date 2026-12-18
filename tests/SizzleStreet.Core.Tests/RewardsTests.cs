@@ -108,6 +108,15 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
+        public void PlayingAlone_EarnsAnEliteUpgradeInTheEnd() // diamonds for new chef levels, without ads or money
+        {
+            var progress = new PlayerProgress();
+            for (var shift = 0; shift < 200 && progress.Wallet.Diamonds < 80; shift++)
+                progress.FinishShift(FairPlayTests.Play(progress, seed: shift));
+            Assert.That(progress.Wallet.Diamonds, Is.GreaterThanOrEqualTo(80));
+        }
+
+        [Test]
         public void FreeDiamonds_AreFewButEnoughForAnEliteUpgradeInTheEnd() // Constitution Art. 1: no money needed
         {
             var progress = new PlayerProgress();

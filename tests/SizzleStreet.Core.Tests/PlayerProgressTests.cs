@@ -50,6 +50,27 @@ namespace SizzleStreet.Core.Tests
             Assert.That(progress.ChefLevel, Is.EqualTo(1));
         }
 
+        [TestCase(60, 0)]    // still level 1
+        [TestCase(100, 5)]   // level 2
+        [TestCase(350, 10)]  // straight to level 3: both levels count
+        public void FinishShift_NewChefLevel_GivesFiveDiamondsEach(int xp, int diamonds)
+        {
+            var progress = new PlayerProgress();
+            progress.FinishShift(Finished(xp));
+            Assert.That(progress.LevelDiamonds, Is.EqualTo(diamonds));
+            Assert.That(progress.Wallet.Diamonds, Is.EqualTo(diamonds));
+        }
+
+        [Test]
+        public void FinishShift_NoNewLevelNextTime_GivesNoMoreDiamonds()
+        {
+            var progress = new PlayerProgress();
+            progress.FinishShift(Finished(xp: 100));
+            progress.FinishShift(Finished(xp: 10));
+            Assert.That(progress.LevelDiamonds, Is.EqualTo(0));
+            Assert.That(progress.Wallet.Diamonds, Is.EqualTo(PlayerProgress.DiamondsPerChefLevel));
+        }
+
         [Test]
         public void FinishShift_NewChefLevel_ReportsTheNewFood()
         {
