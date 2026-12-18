@@ -303,7 +303,8 @@ money for. `EliteUpgradeTests` now fails if an elite upgrade gives less than 10%
 
 **Fair to the player (Constitution Art. 1):**
 - There is nothing to lose in a shift, and all food and normal upgrades are still earned by playing only, so no elite upgrade is ever needed.
-- An elite upgrade can be reached without money: 2 diamonds per ad, one ad per shift, 40 shifts. It cannot be reached by playing alone.
-  Giving a few diamonds for each new chef level would change that; it is left open for the project owner.
+- Every new chef level gives 5 diamonds (decided by the project owner), so playing alone also leads to elite upgrades: the first after
+  about 80 to 95 shifts (chef level 17), the second after about 300, because levels get further apart. `RewardsTests` checks this.
+- Rewarded ads add 2 diamonds per shift: 40 shifts of ads alone pay for one elite upgrade.
 - Packs and free diamonds are no longer offered once the player can afford everything that is left.
 - A pack that was already paid for is always added.

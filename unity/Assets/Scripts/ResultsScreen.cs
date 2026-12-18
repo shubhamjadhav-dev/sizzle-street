@@ -61,7 +61,7 @@ namespace SizzleStreet.Game
             _news.text = unlocked.Count > 0 ? "New on your menu:\n" + string.Join(", ", unlocked.Select(d => d.Name)) + "!"
                 : next != null ? next.Name + " at chef level " + next.UnlockLevel
                 : "You have unlocked all food!";
-            _detail.text = "Dishes served: " + shift.DishesServed + ".  " +
+            _detail.text = (progress.LevelDiamonds > 0 ? "Chef level " + progress.ChefLevel + "! +" + progress.LevelDiamonds + " diamonds.  " : "") + "Dishes served: " + shift.DishesServed + ".  " +
                 (shift.LostCustomers == 0 ? "No customers lost." : "Customers who left: " + shift.LostCustomers + ".");
             ShowBonus(showBonus ? progress.BonusReward : 0);
         }

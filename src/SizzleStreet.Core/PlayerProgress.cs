@@ -12,6 +12,9 @@ namespace SizzleStreet.Core
         /// <summary>Diamonds for the "Free diamonds" ad, once per shift: few, but enough for an elite upgrade in the end.</summary>
         public const int FreeDiamonds = 2;
 
+        /// <summary>Diamonds for every new chef level, so that playing alone also leads to elite upgrades.</summary>
+        public const int DiamondsPerChefLevel = 5;
+
         /// <summary>The bonus ad adds one part in four of what the shift earned: helpful, but never more important than cooking.</summary>
         private const int BonusShare = 4, SmallestBonus = 10;
 
@@ -57,6 +60,9 @@ namespace SizzleStreet.Core
         /// <summary>Dishes the player took off the menu.</summary>
         public IEnumerable<string> DishesOff => _dishesOff.OrderBy(id => id, StringComparer.Ordinal);
 
+        /// <summary>Diamonds the last finished shift gave for new chef levels.</summary>
+        public int LevelDiamonds { get; private set; }
+
         /// <summary>Coins the bonus ad adds for the shift that just ended; 0 if there is nothing to claim.</summary>
         public int BonusReward { get; private set; }
 
@@ -88,7 +94,7 @@ namespace SizzleStreet.Core
             return MenuOutcome.Changed;
         }
 
-        /// <summary>Adds the coins and experience of a finished shift. Returns the dishes it unlocked.</summary>
+        /// <summary>Adds the coins, experience and new-level diamonds of a finished shift. Returns the dishes it unlocked.</summary>
         public IReadOnlyList<Recipe> FinishShift(Shift shift)
         {
             if (shift is null) throw new ArgumentNullException(nameof(shift));
@@ -96,8 +102,11 @@ namespace SizzleStreet.Core
             if (ReferenceEquals(shift, _lastFinished)) throw new InvalidOperationException("This shift was already paid out.");
             _lastFinished = shift;
             var locked = KitchenRules.Dishes.Where(d => !IsUnlocked(d)).ToList();
+            var levelBefore = ChefLevel;
             Wallet.Add(shift.EarnedCoins);
             Xp = (int)Math.Min(int.MaxValue, (long)Xp + shift.EarnedXp);
+            LevelDiamonds = (ChefLevel - levelBefore) * DiamondsPerChefLevel;
+            Wallet.AddDiamonds(LevelDiamonds);
             BonusReward = shift.EarnedCoins == 0 ? 0 : Math.Max(SmallestBonus, (shift.EarnedCoins + BonusShare - 1) / BonusShare);
             FreeDiamondsAvailable = true;
             return locked.Where(IsUnlocked).ToList();
