@@ -308,3 +308,28 @@ money for. `EliteUpgradeTests` now fails if an elite upgrade gives less than 10%
 - Rewarded ads add 2 diamonds per shift: 40 shifts of ads alone pay for one elite upgrade.
 - Packs and free diamonds are no longer offered once the player can afford everything that is left.
 - A pack that was already paid for is always added.
+
+---
+
+## D-018 — Goals, stars and boosters in every shift
+
+Asked for by the project owner after a study of what keeps players of cooking games interested. Until now a shift had nothing to aim for
+(D-016 named this as its weak point).
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Three optional goals per shift, a star and 15 coins each; boosters for coins** | Something to aim for; nothing to lose; coins stay useful after every upgrade is bought | One more screen before a shift |
+| B. Numbered levels that need stars to go on | Proven in other games | Players get stuck; the owner decided against levels (D-016) |
+| C. Boosters for diamonds, or offered after missing a goal | More income | Pushes players to pay at the moment they are disappointed; against Constitution Art. 1 |
+
+**Chosen: A.**
+
+- **Targets** depend on the chef level only and stop growing (320 coins, 17 dishes, combo 12). Simulated calm player, one tap every
+  1.2 seconds, 200 shifts each: all three stars in more than 60% of the shifts at levels 1, 3, 5, 8 and 30, without elite upgrades or
+  boosters. `FairPlayTests` checks this. Real players make more mistakes than the simulation, so look at this again after the closed test.
+- **Goals are chosen from the experience**, so closing and reopening the game does not give other goals.
+- **Stars pay coins only.** No experience and no diamonds, so food is still unlocked by cooking.
+- **Booster prices:** Extra Time 120, Cool Stove 60, Cookies 60. Twenty more seconds earn a calm player about 65 coins, or 100 with
+  every coin upgrade. Extra Time costs more than that, so nobody has to buy it every shift; `BoosterTests` checks this.
+- **Double Coins was left out:** paying coins to win coins is either always right or always wrong.
+- **The coins for boosters are saved only when the shift ends**, so a crash or a closed game never costs them.
