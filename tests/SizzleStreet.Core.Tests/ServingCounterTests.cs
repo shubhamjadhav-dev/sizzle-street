@@ -43,18 +43,17 @@ namespace SizzleStreet.Core.Tests
         public void Place_AllPlacesOfThatKindFull_IsRefusedButOthersStillWork() // UC-2 E3
         {
             var counter = new Kitchen(KitchenRules.Dishes, UpgradeShop.CreateDefault()).Counter;
-            counter.Place("fries");
-            counter.Place("fries");
+            for (var i = 0; i < 3; i++) counter.Place("fries");
             Assert.That(counter.HasRoomFor("fries"), Is.False);
             Assert.That(counter.Place("fries"), Is.False);
             Assert.That(counter.HasRoomFor("patty"), Is.True);
         }
 
         [Test]
-        public void CreateCounter_HasTwoPlacesForEveryDishOnTheMenu()
+        public void CreateCounter_HasThreePlacesForEveryDishOnTheMenu()
         {
             var counter = new Kitchen(KitchenRules.Dishes, UpgradeShop.CreateDefault()).Counter;
-            foreach (var dish in KitchenRules.Dishes) Assert.That(counter.Trays.Count(t => t.Dish == dish), Is.EqualTo(2), dish.Id);
+            foreach (var dish in KitchenRules.Dishes) Assert.That(counter.Trays.Count(t => t.Dish == dish), Is.EqualTo(3), dish.Id);
         }
 
         [Test]

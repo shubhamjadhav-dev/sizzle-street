@@ -84,7 +84,7 @@ Drinks do not burn: cola is poured at once, and a smoothie waits in the blender.
 **Actor:** Player · **Precondition:** a customer is waiting; they ordered one to three dishes.
 
 Main flow:
-1. Every kind of dish has its own places: burger trays, hot dog trays and fries stands. Cooked food and buns go to a free place of their own kind by themselves, in any order.
+1. Every kind of dish has its own places: three plates for every dish on the menu. Cooked food and buns go to a free place of their own kind by themselves, in any order.
 2. When a dish is finished, the player taps it. It goes to the waiting customer who ordered it and has the least patience left. Tapping a customer instead hands over every finished dish they still want.
 3. The customer pays for each dish at once (price + patience tip + combo bonus) and it is ticked off; the rest of the order stays open.
 4. After the last dish the customer leaves happy.
