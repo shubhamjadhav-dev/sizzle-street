@@ -1,5 +1,7 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using SizzleStreet.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -25,6 +27,9 @@ namespace SizzleStreet.Game
         private Phase _phase = Phase.Shop;
         private Shift? _shift;
         private Kitchen? _cooking;
+        private IReadOnlyList<ShiftGoal> _goals = Array.Empty<ShiftGoal>();
+        private readonly HashSet<Booster> _boosters = new HashSet<Booster>();
+        private int _stars;
         private int _customerCount;
         private float _messageTimer;
         private Tutorial? _tutorial;
@@ -44,6 +49,7 @@ namespace SizzleStreet.Game
         private TutorialView _tutorialView = null!;
         private ShopScreen _shopScreen = null!;
         private MenuScreen _menu = null!;
+        private PrepareScreen _prepare = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
         private GameObject _awning = null!;
@@ -121,10 +127,11 @@ namespace SizzleStreet.Game
             safe.gameObject.AddComponent<SafeArea>();
             _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, SwitchUpgrades, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
-            _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray);
+            _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray, OfferCookies);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
             _results = new ResultsScreen(ui, safe, Continue, OnBonus);
             _menu = new MenuScreen(ui, safe, ToggleDish, CloseMenu);
+            _prepare = new PrepareScreen(ui, safe, ToggleBooster, StartShift, ClosePrepare);
 #if ADS_AND_SHOP
             _diamondShop = new DiamondShopScreen(ui, safe, GetFreeDiamonds, BuyDiamonds, AskAboutAds, CloseDiamondShop);
             _ask = new AskPanel(ui, safe);
@@ -140,6 +147,7 @@ namespace SizzleStreet.Game
         {
             _phase = phase;
             _shopScreen.SetVisible(phase == Phase.Shop);
+            _prepare.SetVisible(false);
             var inKitchen = phase == Phase.Playing || phase == Phase.Tutorial;
             _kitchen.SetVisible(inKitchen);
             _tutorialView.SetVisible(phase == Phase.Tutorial);
@@ -148,8 +156,8 @@ namespace SizzleStreet.Game
             if (!inKitchen) _sounds.StopCooking();
             _messageTimer = 0;
             _messageRoot.SetActive(false);
-            // In the kitchen, messages sit between the customers and the food; elsewhere above the buttons. They never cover what you tap.
-            ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : MessageY);
+            // In the kitchen, messages sit between the customers and the food; after a shift below the buttons, elsewhere above them. They never cover what you tap.
+            ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : phase == Phase.Results ? -MessageY + 20 : MessageY);
             if (phase == Phase.Shop) _shopScreen.Show(_progress);
         }
 
@@ -187,11 +195,14 @@ namespace SizzleStreet.Game
             _kitchen.Show(_shift, _progress.Xp, _seats, _looks, _cooking, dt);
             _sounds.Cooking(_cooking.Stations, dt);
             _sounds.Countdown(_shift.TimeRemaining);
+            var stars = ShiftGoals.CountStars(_goals, _shift, _cooking);
+            if (stars > _stars && !_shift.IsOver) _sounds.Play("buy");
+            _stars = stars;
 
             if (!_shift.IsOver) return;
-            var unlocked = _progress.FinishShift(_shift);
+            var unlocked = _progress.FinishShift(_shift, stars);
             GoTo(Phase.Results);
-            _results.Show(_shift, _progress, unlocked, showBonus: OnBonus != null);
+            _results.Show(_shift, _cooking, _goals, _progress, unlocked, showBonus: OnBonus != null);
             _sounds.Play(_shift.DishesServed > 0 ? "win" : "lose");
             Save();
         }
@@ -199,7 +210,7 @@ namespace SizzleStreet.Game
         private void Play()
         {
             _sounds.Play("tap");
-            if (_progress.TutorialSeen) StartShift();
+            if (_progress.TutorialSeen) OpenPrepare();
             else StartTutorial(thenPlay: true);
         }
 
@@ -213,7 +224,7 @@ namespace SizzleStreet.Game
         {
             if (!thenPlay) _sounds.Play("tap");
             _tutorial = new Tutorial();
-            _kitchen.Build(_tutorial.Kitchen);
+            _kitchen.Build(_tutorial.Kitchen, Array.Empty<ShiftGoal>());
             _playAfterTutorial = thenPlay;
             _tipsTimer = 1.2f;
             Array.Clear(_seats, 0, _seats.Length);
@@ -254,9 +265,9 @@ namespace SizzleStreet.Game
             _tutorial = null;
             var firstTime = !_progress.TutorialSeen;
             _progress.MarkTutorialSeen();
-            if (_playAfterTutorial) StartShift();
-            else GoTo(Phase.Shop);
+            GoTo(Phase.Shop);
             if (firstTime) Save();
+            if (_playAfterTutorial) OpenPrepare();
         }
 
         private void ToggleSound()
@@ -272,19 +283,78 @@ namespace SizzleStreet.Game
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
         }
 
+        /// <summary>Shows the goals of the next shift and the boosters.</summary>
+        private void OpenPrepare()
+        {
+            _boosters.Clear();
+            _prepare.Show(_progress, _boosters);
+            _prepare.SetVisible(true);
+        }
+
+        private void ClosePrepare()
+        {
+            _sounds.Play("tap");
+            _prepare.SetVisible(false);
+        }
+
+        private void ToggleBooster(Booster booster)
+        {
+            if (!_boosters.Remove(booster))
+            {
+                if (!_progress.Needs(booster))
+                {
+                    Complain("Your Smart Stove never burns food.");
+                    return;
+                }
+                if (_boosters.Sum(Boosters.PriceOf) + Boosters.PriceOf(booster) > _progress.Wallet.Coins)
+                {
+                    Complain(NotEnoughForBoosters);
+                    return;
+                }
+                _boosters.Add(booster);
+            }
+            _sounds.Play("place");
+            _prepare.Show(_progress, _boosters);
+        }
+
+        private const string NotEnoughForBoosters = "Not enough coins for this. You can play without it.";
+
         private void StartShift()
         {
+            _goals = _progress.NextGoals;
+            // Not saved here: if the game is closed during the shift, the coins for the boosters come back.
+            if (_progress.BuyBoosters(_boosters) != BoosterOutcome.Bought)
+            {
+                Complain(NotEnoughForBoosters);
+                return;
+            }
+            _sounds.Play("tap");
+            _stars = 0;
             var menu = _progress.Menu;
-            _shift = new Shift(extraPerDish: _progress.Shop.ExtraPerDish, extraPercent: _progress.Shop.ExtraPercent, tipMultiplier: _progress.Shop.TipMultiplier);
-            _cooking = new Kitchen(menu, _progress.Shop);
+            _shift = new Shift(Boosters.SecondsWith(_boosters), extraPerDish: _progress.Shop.ExtraPerDish, extraPercent: _progress.Shop.ExtraPercent, tipMultiplier: _progress.Shop.TipMultiplier,
+                cookiePlates: _boosters.Contains(Booster.Cookies) ? 1 : 0);
+            _cooking = new Kitchen(menu, _progress.Shop, neverBurns: _boosters.Contains(Booster.CoolStove));
             _arrivals = new CustomerArrivals(menu, Environment.TickCount, _progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(_progress.ChefLevel));
-            _kitchen.Build(_cooking);
+            _kitchen.Build(_cooking, _goals);
             Array.Clear(_seats, 0, _seats.Length);
             GoTo(Phase.Playing);
 #if ADS_AND_SHOP
             _ads.Prepare();
 #endif
             Flash("Customers are coming!");
+        }
+
+        private void OfferCookies()
+        {
+            switch (_shift?.OfferCookies())
+            {
+                case CookieOutcome.Served:
+                    _kitchen.OfferCookies(_seats);
+                    _sounds.Play("buy");
+                    Flash("Cookies for everyone! Your guests are patient again.");
+                    break;
+                case CookieOutcome.NobodyWaiting: Complain("Nobody is waiting. Keep the cookies for later."); break;
+            }
         }
 
         private void TapPantry(string item)

@@ -265,3 +265,12 @@ Object.assign(sprites, {
   warn: svg(256, 256, '<defs><radialGradient id="w"><stop offset="0" stop-color="#ff6a3d" stop-opacity=".8"/><stop offset=".55" stop-color="#ff3d2e" stop-opacity=".45"/><stop offset="1" stop-color="#ff3d2e" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="128" r="128" fill="url(#w)"/>'),
   spark: svg(64, 64, '<circle cx="32" cy="32" r="14" fill="#ffd23f"/><circle cx="32" cy="32" r="7" fill="#fff8d0"/>'),
 });
+
+// ---------- boosters for one shift ----------
+const cookie = (x, y, s) => at(x, y, s, ink('<ellipse cx="0" cy="0" rx="46" ry="38" fill="#d9964a"/>', 7) + '<g fill="#5b2d1c"><circle cx="-18" cy="-8" r="7"/><circle cx="8" cy="-16" r="6"/><circle cx="20" cy="6" r="7"/><circle cx="-4" cy="12" r="6"/></g>' + shine('M-32 -14 Q-24 -28 -8 -30', 5));
+Object.assign(sprites, {
+  boost_time: svg(200, 200, ink('<circle cx="94" cy="108" r="72" fill="#fffaf0"/><path d="M78 22 L110 22 M94 22 L94 34"/><path d="M94 108 L94 66 M94 108 L124 124" stroke-width="12"/>') + ink('<circle cx="152" cy="48" r="36" fill="#4fbf53"/>', 7) + '<path d="M152 30 L152 66 M134 48 L170 48" stroke="#fff" stroke-width="12" stroke-linecap="round"/>'),
+  boost_cool: svg(200, 200, ink('<rect x="22" y="62" width="156" height="120" rx="18" fill="#4a9fd8"/><rect x="14" y="44" width="172" height="34" rx="14" fill="#4b4f5c"/>') + '<g fill="#cfeeff"><circle cx="58" cy="61" r="7"/><circle cx="100" cy="61" r="7"/><circle cx="142" cy="61" r="7"/></g>' +
+    `<g stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none">${[0, 60, 120].map((r) => `<path transform="rotate(${r} 100 130)" d="M100 90 L100 170 M88 98 L100 108 L112 98 M88 162 L100 152 L112 162"/>`).join('')}</g>`),
+  boost_cookies: svg(200, 200, shadow(100, 176, 84, 10) + ink('<ellipse cx="100" cy="142" rx="90" ry="34" fill="#f4f1ea"/>') + '<ellipse cx="100" cy="138" rx="62" ry="20" fill="#dcd5c8"/>' + cookie(66, 116, 0.95) + cookie(134, 116, 0.95) + cookie(100, 76, 1)),
+});
