@@ -27,7 +27,8 @@ This is an early test version, not yet on Google Play. It works offline. Ads onl
 4. Tap finished food to serve it. In a big order you can serve each dish as soon as it is ready, and get paid for it.
 5. A shift lasts 90 seconds and has three goals. Each goal you reach gives a star and 15 coins. You keep everything you earn, and there is nothing to lose. Before a shift you can add boosters for coins, such as 20 more seconds.
 6. Coins buy kitchen upgrades. Tap **Elite** for stronger ones that cost diamonds; you never need them to play. Cooking also gives experience, and a higher chef level unlocks hot dogs, cola, smoothies, onion rings, tacos and pizza. Every recipe and machine can be improved.
-7. Tap **Menu** to choose what your restaurant sells.
+7. Tap **Today** for the gift of the day and three small tasks. The gift is never lost if you miss a day.
+8. Tap **Menu** to choose what your restaurant sells.
 
 Serve quickly for bigger tips, and serve several dishes in a row for a combo.
 
@@ -35,7 +36,7 @@ Serve quickly for bigger tips, and serve several dishes in a row for a combo.
 
 | Part | State |
 |---|---|
-| Shifts with goals and stars, boosters, chef level, own menu, recipe, machine and elite upgrades, saved progress | Done |
+| Shifts with goals and stars, boosters, chef level, own menu, recipe, machine and elite upgrades, daily gift and tasks, saved progress | Done |
 | Tutorial, art, sounds and music | Done |
 | Android | Test version, tried on one Android 15 phone |
 | iOS | Planned, not built yet |
@@ -61,7 +62,7 @@ New to Unity? [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md) explains everything s
 | `unity/Assets/Scripts/` | The screens you see: start, menu, kitchen, results and diamond shop |
 | `art/` | Artwork source; `node art/build.mjs` turns it into the PNGs the game uses |
 | `audio/` | Sound source; `node audio/build.mjs` turns it into the WAVs the game uses |
-| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (301 tests, written first) |
+| `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (335 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |
 | `unity/` | The Unity project (Universal 2D template, Unity 6000.7.0f1) |
 | `PRD.md` | Problem, users, features, use cases with error flows |

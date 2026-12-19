@@ -363,3 +363,27 @@ six shifts without buying something in their first 100.
 - Saves from older versions keep everything. If such a player already has more than five dishes unlocked, the newest ones start off the menu.
 
 **Adding a dish later:** as in D-016; its upgrade and its machine's upgrade then appear by themselves.
+
+---
+
+## D-020 — A daily gift and three daily tasks
+
+Asked for by the project owner. Until now nothing in the game was a reason to come back tomorrow.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. A row of seven gifts that waits for the player, and three tasks a day** | A small reason to come back; nothing to lose | Less pressure than a streak, so probably a weaker pull |
+| B. A streak that starts again after a missed day | The strongest pull | Punishes people for having a life; against Constitution Art. 1 |
+| C. Daily gifts for watching an ad | More income | The gift no longer feels like one |
+
+**Chosen: A.**
+
+- **Gifts:** 30, 40, 50, 60, 80, 100 and 150 coins, the last one with 5 diamonds. A whole week is worth one to two shifts.
+- **Tasks** pay 40 coins each and 2 diamonds for all three. They pay by themselves at the end of a shift, so nobody loses a reward by
+  forgetting to collect it before midnight. A simulated calm player finishes all three within four shifts on more than 85 of 100 days.
+- **Diamonds:** playing three shifts every day gives about 19 a week from gifts and tasks, so an elite upgrade (80) about once a month.
+- **Content still lasts:** with gifts, all tasks and three fast shifts a day there is something left to buy after three weeks. `FairPlayTests` checks this.
+- **The date comes from the phone**, because the game works offline. Someone can change the date to get more gifts. That only affects their
+  own game, and a stricter rule would lock out people whose phone once had a wrong date. Look at this again if scores are ever compared online.
+- **The core never reads the date** (Constitution Art. 5): the game passes a day number to `Daily.BeginDay`.
+- **The screen opens by itself once a day**, after the tutorial and never before the first shift.
