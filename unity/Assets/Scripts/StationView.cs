@@ -19,7 +19,7 @@ namespace SizzleStreet.Game
         private readonly GameObject _barRoot;
         private readonly Text _status;
         private readonly bool _hot;
-        private readonly float _foodY, _barWidth;
+        private readonly float _foodX, _foodY, _barWidth;
         private float _time, _hold, _pop;
         private StationState _last;
 
@@ -30,16 +30,17 @@ namespace SizzleStreet.Game
             var blender = sprite == "blender"; // stands at the back, with the glasses in front of it
             var frontY = blender ? -104 : FrontY;
             _barWidth = blender ? 110 : 150;
-            _foodY = blender ? -18 : sprite == "oven" ? 16 : 25;
-            var foodSize = blender ? 78 : sprite == "oven" ? 138 : 140; // fits on the grate and inside the oil, the oven and the jar
-            var root = ui.Picture(parent, "top_" + sprite, x, blender ? 64 : 0, WidthOf(sprite), blender ? 262 : Height);
+            _foodX = blender ? -9 : 0; // the jar is left of the handle
+            _foodY = blender ? 14 : sprite == "oven" ? 16 : 25;
+            var foodSize = blender ? 90 : sprite == "oven" ? 138 : 140; // fits on the grate and inside the oil, the oven and the jar
+            var root = ui.Picture(parent, "top_" + sprite, x, blender ? 70 : 0, WidthOf(sprite), blender ? 250 : Height); // ends above the glasses
             root.name = sprite;
             if (!blender) Lean.Add(root, x);
             var lean = blender ? 0 : Lean.At(x, FrontY) - x; // the front side is further out than the food
             ui.MakeButton(root, onTap);
             _glow = ui.Picture(root.transform, "glow", 0, _foodY, 250, 250);
             _warn = ui.Picture(root.transform, "warn", 0, _foodY, 270, 270);
-            _food = ui.Picture(root.transform, "patty_raw", 0, _foodY, foodSize, foodSize);
+            _food = ui.Picture(root.transform, "patty_raw", _foodX, _foodY, foodSize, foodSize);
             _steam = ui.Picture(root.transform, "steam", 0, _foodY + 70, 110, 110);
             _smoke = ui.Picture(root.transform, "smoke", 0, _foodY + 70, 170, 136);
             _sparks = new[] { -60f, 10f, 70f }.Select(x => ui.Picture(root.transform, "spark", x, _foodY, 26, 26)).ToArray();
@@ -79,7 +80,7 @@ namespace SizzleStreet.Game
             var foodScale = (state == StationState.Ready ? 1.08f + (hurry ? 0.14f : 0.08f) * Mathf.Sin(_time * (hurry ? 16 : 7)) : 1f) + 0.35f * _pop;
             _food.transform.localScale = new Vector3(foodScale, foodScale, 1);
             var shake = !_hot && state == StationState.Cooking ? 4 * Mathf.Sin(_time * 60) : hurry ? 3 * Mathf.Sin(_time * 70) * burn : 0;
-            _food.rectTransform.anchoredPosition = new Vector2(shake, _food.rectTransform.anchoredPosition.y);
+            _food.rectTransform.anchoredPosition = new Vector2(_foodX + shake, _food.rectTransform.anchoredPosition.y);
 
             // A warm glow says "take me"; it turns red and flashes faster as the food gets close to burning.
             _glow.gameObject.SetActive(state == StationState.Ready && !hurry);
