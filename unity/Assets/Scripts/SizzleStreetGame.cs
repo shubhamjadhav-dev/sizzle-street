@@ -35,6 +35,7 @@ namespace SizzleStreet.Game
         private float _messageTimer;
         private Tutorial? _tutorial;
         private bool _playAfterTutorial;
+        private int _giftShownOn;
         private float _tipsTimer;
 
         private SaveStore _store = null!;
@@ -50,6 +51,7 @@ namespace SizzleStreet.Game
         private TutorialView _tutorialView = null!;
         private ShopScreen _shopScreen = null!;
         private MenuScreen _menu = null!;
+        private DailyScreen _daily = null!;
         private PrepareScreen _prepare = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
@@ -69,6 +71,7 @@ namespace SizzleStreet.Game
             _sounds = new Sounds(gameObject);
             BuildScreens();
             GoTo(Phase.Shop);
+            ShowGiftOnce();
             TellAboutLoading(loaded.Outcome);
 #if ADS_AND_SHOP
             _ads = new Ads();
@@ -126,12 +129,13 @@ namespace SizzleStreet.Game
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, ShowMachines, ShowElite, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, ShowMachines, ShowElite, OpenDaily, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
             _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray, OfferCookies);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
             _results = new ResultsScreen(ui, safe, Continue, OnBonus);
             _menu = new MenuScreen(ui, safe, ToggleDish, Buy, CloseMenu);
+            _daily = new DailyScreen(ui, safe, CollectGift, CloseDaily);
             _prepare = new PrepareScreen(ui, safe, ToggleBooster, StartShift, ClosePrepare);
 #if ADS_AND_SHOP
             _diamondShop = new DiamondShopScreen(ui, safe, GetFreeDiamonds, BuyDiamonds, AskAboutAds, CloseDiamondShop);
@@ -159,7 +163,58 @@ namespace SizzleStreet.Game
             _messageRoot.SetActive(false);
             // In the kitchen, messages sit between the customers and the food; after a shift below the buttons, elsewhere above them. They never cover what you tap.
             PlaceMessages(inKitchen ? 6 : phase == Phase.Results ? -MessageY + 20 : MessageY);
-            if (phase == Phase.Shop) _shopScreen.Show(_progress);
+            if (phase == Phase.Shop) StartDay();
+        }
+
+        /// <summary>Asks the phone for the date; the rules never read a clock themselves. Never called during a shift, so that one counts for the tasks shown before it.</summary>
+        private void StartDay()
+        {
+            _progress.Daily.BeginDay((int)(DateTime.Today.Ticks / TimeSpan.TicksPerDay), _progress.ChefLevel);
+            _shopScreen.Show(_progress);
+            _daily.Show(_progress);
+        }
+
+        /// <summary>The game was in the background, maybe over midnight.</summary>
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && _phase == Phase.Shop && _daily != null) StartDay();
+        }
+
+        /// <summary>Opens the gifts by themselves once a day, but not before the player knows the game.</summary>
+        private void ShowGiftOnce()
+        {
+            if (!_progress.TutorialSeen || !_progress.Daily.BonusReady || _giftShownOn == _progress.Daily.Today) return;
+            _giftShownOn = _progress.Daily.Today;
+            ShowDaily(true);
+        }
+
+        private void OpenDaily()
+        {
+            _sounds.Play("tap");
+            StartDay();
+            ShowDaily(true);
+        }
+
+        private void CloseDaily()
+        {
+            _sounds.Play("tap");
+            ShowDaily(false);
+        }
+
+        private void ShowDaily(bool visible)
+        {
+            _daily.SetVisible(visible);
+            PlaceMessages(visible ? MenuTitleY : MessageY);
+        }
+
+        private void CollectGift()
+        {
+            var gift = _progress.ClaimDailyBonus();
+            _sounds.Play(gift != null ? "buy" : "wrong");
+            if (gift == null) return; // the button already says when the next one comes
+            _shopScreen.Show(_progress);
+            _daily.Show(_progress);
+            Save();
         }
 
         private void Update()
@@ -219,6 +274,7 @@ namespace SizzleStreet.Game
         {
             _sounds.Play("tap");
             GoTo(Phase.Shop);
+            ShowGiftOnce();
         }
 
         private void StartTutorial(bool thenPlay)

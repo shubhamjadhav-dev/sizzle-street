@@ -18,8 +18,9 @@ namespace SizzleStreet.Game
         private readonly ChefBar _chef;
         private readonly Image _soundButton, _soundIcon, _musicButton, _musicIcon, _machinesIcon, _eliteIcon;
         private readonly Card[] _cards;
+        private readonly GameObject _giftWaiting;
 
-        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onMenu, Action onMachines, Action onElite, Action onHelp, Action onSound, Action onMusic, Action? onDiamonds)
+        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onMenu, Action onMachines, Action onElite, Action onDaily, Action onHelp, Action onSound, Action onMusic, Action? onDiamonds)
         {
             _ui = ui;
             _root = ui.Fill(parent, "Shop").gameObject;
@@ -44,6 +45,15 @@ namespace SizzleStreet.Game
             _soundIcon = ui.Picture(_soundButton.transform, "sound_on", 0, 5, 72, 72);
             _musicButton = ui.TextButton(root, "btn_orange", "", -580, 420, 120, 120, 10, onMusic, out _);
             _musicIcon = ui.Picture(_musicButton.transform, "music_on", 0, 5, 72, 72);
+
+            var daily = ui.TextButton(root, "btn_orange", "Today", -715, 270, 390, 124, 56, onDaily, out var dailyText);
+            daily.name = "Today";
+            dailyText.rectTransform.anchoredPosition = new Vector2(44, 6);
+            dailyText.rectTransform.sizeDelta = new Vector2(230, 90);
+            ui.Picture(daily.transform, "gift", -120, 8, 88, 88);
+            var badge = ui.Pill(daily.transform, "GiftWaiting", 180, 46, 56, 56, new Color(0.89f, 0.25f, 0.23f));
+            ui.Label(badge.transform, "!", 0, 1, 50, 50, 44, Color.white);
+            _giftWaiting = badge.gameObject;
 
             _chef = new ChefBar(ui, root, 685, 325, 440);
             _next = ui.Label(root, "", 685, 262, 500, 56, 34, Color.white, outlined: true);
@@ -116,6 +126,7 @@ namespace SizzleStreet.Game
             _coins.text = progress.Wallet.Coins.ToString();
             _diamonds.text = progress.Wallet.Diamonds.ToString();
             _chef.Show(progress.Xp);
+            _giftWaiting.SetActive(progress.Daily.BonusReady);
             var next = progress.NextUnlock;
             _next.text = next == null ? "All food unlocked!" : "Level " + next.UnlockLevel + " unlocks " + next.Name;
             foreach (var card in _cards) card.Show(_ui, progress);

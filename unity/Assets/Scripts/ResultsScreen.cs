@@ -15,7 +15,7 @@ namespace SizzleStreet.Game
 
         private readonly Ui _ui;
         private readonly GameObject _root;
-        private readonly Text _coins, _xp, _news, _detail;
+        private readonly Text _coins, _xp, _news, _detail, _tasks;
         private readonly Image _dish;
         private readonly Image[] _stars;
         private readonly Text[] _goalTexts;
@@ -42,6 +42,7 @@ namespace SizzleStreet.Game
             _dish = ui.Picture(panel, "dish_burger", -310, -82, 150, 150);
             _news = ui.Label(panel, "", 95, -82, 620, 110, 48, Ui.Ink);
             _detail = ui.Label(panel, "", 0, -192, 900, 56, 38, Ui.Ink);
+            _tasks = ui.Label(panel, "", 0, -238, 900, 46, 36, new Color(0.16f, 0.5f, 0.2f));
             _continue = ui.TextButton(panel, "btn_green", "Continue", 0, ButtonY, 440, 150, 62, onContinue, out _).rectTransform;
             if (onBonus == null) return;
             var bonus = ui.TextButton(panel, "btn_orange", "", -240, ButtonY, 440, 150, 50, onBonus, out _bonusText);
@@ -78,6 +79,9 @@ namespace SizzleStreet.Game
                 : "You have unlocked all food!";
             _detail.text = (progress.LevelDiamonds > 0 ? "Chef level " + progress.ChefLevel + "! +" + progress.LevelDiamonds + " diamonds.  " : "") + "Dishes served: " + shift.DishesServed + ".  " +
                 (shift.LostCustomers == 0 ? "No customers lost." : "Customers who left: " + shift.LostCustomers + ".");
+            var tasks = progress.TaskReward;
+            _tasks.text = tasks.Coins == 0 ? "" : tasks.Diamonds > 0 ? "All daily tasks done! +" + tasks.Coins + " coins, +" + tasks.Diamonds + " diamonds"
+                : "Daily task done! +" + tasks.Coins + " coins";
             ShowBonus(showBonus ? progress.BonusReward : 0);
         }
 
