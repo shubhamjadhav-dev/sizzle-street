@@ -25,8 +25,8 @@ namespace SizzleStreet.Game
         {
             _ui = ui;
             _hot = sprite != "blender";
-            var foodY = sprite == "fryer" ? 64 : sprite == "grill" ? 40 : sprite == "oven" ? 12 : 34;
-            var foodSize = sprite == "blender" ? 118 : sprite == "oven" ? 140 : 160; // fits inside the jar and the oven
+            var foodY = sprite == "fryer" ? 38 : sprite == "grill" ? 52 : sprite == "oven" ? 12 : 40;
+            var foodSize = sprite == "blender" ? 125 : sprite == "oven" ? 140 : 132; // fits on the grate and inside the oil, the oven and the jar
             var root = ui.Picture(parent, sprite, x, 0, 336, 252);
             ui.MakeButton(root, onTap);
             _glow = ui.Picture(root.transform, "glow", 0, foodY, 260, 260);
