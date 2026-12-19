@@ -130,6 +130,50 @@ namespace SizzleStreet.Core.Tests
             Assert.That(all, Is.GreaterThan(120), "of 200 shifts");
         }
 
+        [TestCase(1)]
+        [TestCase(5)]
+        [TestCase(13)]
+        [TestCase(30)]
+        public void DailyTasks_CalmPlayer_FinishesAllWithinFourShiftsOnMostDays(int chefLevel)
+        {
+            var days = Enumerable.Range(739000, 100).Count(day =>
+            {
+                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, new Dictionary<string, int>());
+                progress.Daily.BeginDay(day, chefLevel);
+                var asked = progress.Daily.Tasks.Single(t => t.Dish != null).Dish!;
+                if (!progress.Menu.Contains(asked)) // the menu is full: make room, as the game tells the player to do
+                {
+                    progress.ToggleDish(progress.Menu.Last().Id);
+                    progress.ToggleDish(asked.Id);
+                }
+                for (var i = 0; i < 4; i++)
+                {
+                    var goals = progress.NextGoals;
+                    var shift = Play(progress, day * 10 + i, out var kitchen);
+                    progress.FinishShift(shift, ShiftGoals.CountStars(goals, shift, kitchen));
+                }
+                return progress.Daily.FinishedCount == progress.Daily.Tasks.Count;
+            });
+            Assert.That(days, Is.GreaterThan(85), "of 100 days");
+        }
+
+        [Test]
+        public void DailyRewards_ThreeShiftsADay_StillLeaveSomethingToBuyAfterThreeWeeks()
+        {
+            var progress = new PlayerProgress();
+            for (var day = 0; day < 21; day++)
+            {
+                progress.Daily.BeginDay(739000 + day, progress.ChefLevel);
+                progress.ClaimDailyBonus();
+                for (var i = 0; i < 3; i++)
+                {
+                    progress.FinishShift(Play(progress, day * 10 + i, 0.6), stars: 3);
+                    BuyUpgrades(progress);
+                }
+            }
+            Assert.That(HasAllCoinUpgrades(progress), Is.False);
+        }
+
         [TestCase(UpgradeIds.FasterStove)]
         [TestCase(UpgradeIds.ComfyChairs)]
         [TestCase(UpgradeIds.FreshIngredients)]
