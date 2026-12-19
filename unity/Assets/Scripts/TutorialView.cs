@@ -76,7 +76,7 @@ namespace SizzleStreet.Game
             {
                 TutorialStep.CookPatty => "This customer wants a burger.\nTap the patties to cook one.",
                 TutorialStep.WaitUntilReady => "It is cooking.\nWait until it says READY!",
-                TutorialStep.TakePatty => "Ready! Tap the patty.\nIt goes to a burger tray.",
+                TutorialStep.TakePatty => "Ready! Tap the patty.\nIt goes to a burger plate.",
                 TutorialStep.AddBun => "Now tap the buns to add one.",
                 TutorialStep.Serve => "The burger is done!\nTap it to serve the customer.",
                 _ => "Well done!",

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SizzleStreet.Game
 {
-    /// <summary>Loads the pictures in Assets/Resources/Art (drawn by art/build.mjs) and the game font.</summary>
+    /// <summary>Loads the pictures in Assets/Resources/Art (made by art/build.mjs) and the game font.</summary>
     internal sealed class Art
     {
         private readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();

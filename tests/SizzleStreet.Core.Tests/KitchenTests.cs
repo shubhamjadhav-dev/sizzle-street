@@ -71,8 +71,7 @@ namespace SizzleStreet.Core.Tests
         public void Take_NoFreePlace_ReturnsNoRoom() // UC-2 E3
         {
             var kitchen = With("cola");
-            kitchen.Take("cola");
-            kitchen.Take("cola");
+            for (var i = 0; i < 3; i++) Assert.That(kitchen.Take("cola").Success, Is.True);
             Assert.That(kitchen.Take("cola").Error, Is.EqualTo(StationError.NoRoom));
         }
 
@@ -91,11 +90,11 @@ namespace SizzleStreet.Core.Tests
         public void Collect_NoFreePlace_LeavesTheFoodWhereItIs() // UC-2 E3
         {
             var kitchen = With("fries");
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < 4; i++)
             {
                 kitchen.Take("fries");
                 kitchen.Tick(4);
-                if (i < 2) kitchen.Collect(0);
+                if (i < 3) kitchen.Collect(0);
             }
             Assert.That(kitchen.Collect(0).Error, Is.EqualTo(StationError.NoRoom));
             Assert.That(kitchen.Stations[0].State, Is.EqualTo(StationState.Ready));

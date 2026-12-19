@@ -111,6 +111,13 @@ namespace SizzleStreet.Core.Tests
             }
         }
 
+        private static Dictionary<string, int> Owning(int upgradeLevel, int recipeLevel)
+        {
+            var upgrades = KitchenRules.Dishes.ToDictionary(d => UpgradeIds.Recipe(d.Id), _ => recipeLevel);
+            foreach (var id in new[] { UpgradeIds.FasterStove, UpgradeIds.ComfyChairs, UpgradeIds.SturdyPans, UpgradeIds.FreshIngredients }) upgrades[id] = upgradeLevel;
+            return upgrades;
+        }
+
         [TestCase(1, 0, 0)]
         [TestCase(3, 1, 0)]
         [TestCase(5, 2, 0)]
@@ -121,13 +128,55 @@ namespace SizzleStreet.Core.Tests
         {
             var all = Enumerable.Range(1, 200).Count(seed =>
             {
-                var upgrades = KitchenRules.Dishes.ToDictionary(d => UpgradeIds.Recipe(d.Id), _ => recipeLevel);
-                foreach (var id in new[] { UpgradeIds.FasterStove, UpgradeIds.ComfyChairs, UpgradeIds.SturdyPans, UpgradeIds.FreshIngredients }) upgrades[id] = upgradeLevel;
-                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, upgrades);
+                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, Owning(upgradeLevel, recipeLevel));
                 var shift = Play(progress, seed, out var kitchen);
                 return ShiftGoals.CountStars(ShiftGoals.Choose(chefLevel, seed), shift, kitchen) == ShiftGoals.PerShift;
             });
             Assert.That(all, Is.GreaterThan(120), "of 200 shifts");
+        }
+
+        [TestCase(1, 0, 0)]
+        [TestCase(5, 2, 0)]
+        [TestCase(13, 5, 2)]
+        [TestCase(30, 5, 3)]
+        public void DailyTasks_CalmPlayer_FinishesAllWithinFourShiftsOnMostDays(int chefLevel, int upgradeLevel, int recipeLevel)
+        {
+            var days = Enumerable.Range(739000, 100).Count(day =>
+            {
+                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, Owning(upgradeLevel, recipeLevel));
+                progress.Daily.BeginDay(day, chefLevel);
+                var asked = progress.Daily.Tasks.Single(t => t.Dish != null).Dish!;
+                if (!progress.Menu.Contains(asked)) // the menu is full: make room, as the game tells the player to do
+                {
+                    progress.ToggleDish(progress.Menu.Last().Id);
+                    progress.ToggleDish(asked.Id);
+                }
+                for (var i = 0; i < 4; i++)
+                {
+                    var goals = progress.NextGoals;
+                    var shift = Play(progress, day * 10 + i, out var kitchen);
+                    progress.FinishShift(shift, ShiftGoals.CountStars(goals, shift, kitchen));
+                }
+                return progress.Daily.FinishedCount == progress.Daily.Tasks.Count;
+            });
+            Assert.That(days, Is.GreaterThan(85), "of 100 days");
+        }
+
+        [Test]
+        public void DailyRewards_ThreeShiftsADay_StillLeaveSomethingToBuyAfterThreeWeeks()
+        {
+            var progress = new PlayerProgress();
+            for (var day = 0; day < 21; day++)
+            {
+                progress.Daily.BeginDay(739000 + day, progress.ChefLevel);
+                progress.ClaimDailyBonus();
+                for (var i = 0; i < 3; i++)
+                {
+                    progress.FinishShift(Play(progress, day * 10 + i, 0.6), stars: 3);
+                    BuyUpgrades(progress);
+                }
+            }
+            Assert.That(HasAllCoinUpgrades(progress), Is.False);
         }
 
         [TestCase(UpgradeIds.FasterStove)]

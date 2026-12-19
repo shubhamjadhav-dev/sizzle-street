@@ -10,7 +10,7 @@ Many cooking games in this genre lean on aggressive ads, energy timers and pay-t
 so players churn when they hit a paywall instead of a skill wall.
 
 **Our bet:** a fair cooking game where all food and kitchen upgrades can be earned by playing,
-progression comes from coins and experience earned in the kitchen, and failure is always explained (burnt food, full trays, impatient customer).
+progression comes from coins and experience earned in the kitchen, and failure is always explained (burnt food, full plates, impatient customer).
 
 ## 2. Users
 
@@ -33,6 +33,8 @@ progression comes from coins and experience earned in the kitchen, and failure i
 9. **Shift goals and stars** — every shift has three goals. Each one reached gives a star and a few coins. Missing them costs nothing.
 10. **Boosters** — optional help for one shift, bought with coins: more time, a stove that burns nothing, or a plate of cookies that calms everyone.
 11. **Recipe and machine upgrades** — every dish and every machine has its own five levels, bought with coins. A better recipe sells for more; a better machine cooks faster and everything made on it sells for more.
+12. **Daily bonus** — a small gift of coins on every day the player comes back, with diamonds on every seventh. A missed day costs nothing.
+13. **Daily tasks** — three small tasks a day that count over all shifts of that day and pay coins by themselves.
 
 ### Earning money (D-008, D-015)
 
@@ -82,7 +84,7 @@ Drinks do not burn: cola is poured at once, and a smoothie waits in the blender.
 **Actor:** Player · **Precondition:** a customer is waiting; they ordered one to three dishes.
 
 Main flow:
-1. Every kind of dish has its own places: burger trays, hot dog trays and fries stands. Cooked food and buns go to a free place of their own kind by themselves, in any order.
+1. Every kind of dish has its own places: three plates for every dish on the menu. Cooked food and buns go to a free place of their own kind by themselves, in any order.
 2. When a dish is finished, the player taps it. It goes to the waiting customer who ordered it and has the least patience left. Tapping a customer instead hands over every finished dish they still want.
 3. The customer pays for each dish at once (price + patience tip + combo bonus) and it is ticked off; the rest of the order stays open.
 4. After the last dish the customer leaves happy.
@@ -255,3 +257,30 @@ Experience stays the basic price of the dish (UC-10), so upgrades never unlock f
 **Error flow E1 — not enough coins:** rejected with `InsufficientCoins`; nothing changes.
 **Error flow E2 — still locked:** a recipe or machine whose food is not unlocked yet is rejected with `Locked`; the player is told which chef level it needs.
 **Error flow E3 — already at level 5:** rejected with `MaxLevelReached`.
+
+### UC-16: Collect the daily bonus
+**Actor:** Player · **Precondition:** the tutorial was seen; start screen is open.
+
+Main flow:
+1. On the first visit of a day the "Today" screen opens by itself. It shows the seven gifts in a row and which one is next.
+2. The player taps "Collect"; the coins (and on the seventh gift 5 diamonds) are added and the game saves.
+3. After the seventh gift the row starts again.
+
+The day is the date on the phone, so this works offline. Gifts are never lost: after a missed day the row goes on where it was.
+
+**Error flow E1 — already collected today:** nothing is added; the button says that the next gift comes tomorrow.
+**Error flow E2 — the phone's date was changed or is wrong:** any other date counts as a new day, so nobody is locked out until a wrong date has passed.
+
+### UC-17: Finish the daily tasks
+**Actor:** Player · **Precondition:** start screen is open.
+
+Main flow:
+1. The player opens "Today" and sees three tasks with how far each one is: serve a certain dish; serve dishes or earn coins; collect stars or finish shifts.
+2. Every finished shift counts towards all three.
+3. A finished task pays 40 coins at the end of that shift without a tap. The third one also pays 2 diamonds. The results screen says so.
+
+The tasks depend on the date and on the chef level at the start of the day, and stay the same all day. About three shifts are enough for all of them.
+
+**Error flow E1 — not finished that day:** the next day brings new tasks; nothing is taken away.
+**Error flow E2 — midnight during a shift:** the shift still counts for the tasks that were shown before it.
+**Error flow E3 — shift left early:** nothing from that shift counts (UC-5).

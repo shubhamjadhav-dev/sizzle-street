@@ -35,6 +35,7 @@ namespace SizzleStreet.Game
         private float _messageTimer;
         private Tutorial? _tutorial;
         private bool _playAfterTutorial;
+        private int _giftShownOn;
         private float _tipsTimer;
 
         private SaveStore _store = null!;
@@ -50,10 +51,11 @@ namespace SizzleStreet.Game
         private TutorialView _tutorialView = null!;
         private ShopScreen _shopScreen = null!;
         private MenuScreen _menu = null!;
+        private DailyScreen _daily = null!;
         private PrepareScreen _prepare = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
-        private GameObject _awning = null!;
+        private GameObject _beam = null!;
         private GameObject _messageRoot = null!;
         private Text _message = null!;
 
@@ -69,6 +71,7 @@ namespace SizzleStreet.Game
             _sounds = new Sounds(gameObject);
             BuildScreens();
             GoTo(Phase.Shop);
+            ShowGiftOnce();
             TellAboutLoading(loaded.Outcome);
 #if ADS_AND_SHOP
             _ads = new Ads();
@@ -117,21 +120,22 @@ namespace SizzleStreet.Game
             fitter.aspectRatio = 2400f / 1350f;
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
 
-            var awning = ui.Picture(transform, "awning", 0, -75, 0, 150);
-            awning.preserveAspect = false;
-            awning.type = Image.Type.Tiled;
-            awning.rectTransform.anchorMin = new Vector2(0, 1);
-            awning.rectTransform.anchorMax = new Vector2(1, 1);
-            _awning = awning.gameObject;
+            var beam = ui.Picture(transform, "beam", 0, -60, 0, 120);
+            beam.preserveAspect = false;
+            beam.type = Image.Type.Tiled;
+            beam.rectTransform.anchorMin = new Vector2(0, 1);
+            beam.rectTransform.anchorMax = new Vector2(1, 1);
+            _beam = beam.gameObject;
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, ShowMachines, ShowElite, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, ShowMachines, ShowElite, OpenDaily, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
             _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray, OfferCookies);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
             _results = new ResultsScreen(ui, safe, Continue, OnBonus);
             _menu = new MenuScreen(ui, safe, ToggleDish, Buy, CloseMenu);
+            _daily = new DailyScreen(ui, safe, CollectGift, CloseDaily);
             _prepare = new PrepareScreen(ui, safe, ToggleBooster, StartShift, ClosePrepare);
 #if ADS_AND_SHOP
             _diamondShop = new DiamondShopScreen(ui, safe, GetFreeDiamonds, BuyDiamonds, AskAboutAds, CloseDiamondShop);
@@ -153,13 +157,64 @@ namespace SizzleStreet.Game
             _kitchen.SetVisible(inKitchen);
             _tutorialView.SetVisible(phase == Phase.Tutorial);
             _results.SetVisible(phase == Phase.Results);
-            _awning.SetActive(inKitchen);
+            _beam.SetActive(inKitchen);
             if (!inKitchen) _sounds.StopCooking();
             _messageTimer = 0;
             _messageRoot.SetActive(false);
             // In the kitchen, messages sit between the customers and the food; after a shift below the buttons, elsewhere above them. They never cover what you tap.
             PlaceMessages(inKitchen ? 6 : phase == Phase.Results ? -MessageY + 20 : MessageY);
-            if (phase == Phase.Shop) _shopScreen.Show(_progress);
+            if (phase == Phase.Shop) StartDay();
+        }
+
+        /// <summary>Asks the phone for the date; the rules never read a clock themselves. Never called during a shift, so that one counts for the tasks shown before it.</summary>
+        private void StartDay()
+        {
+            _progress.Daily.BeginDay((int)(DateTime.Today.Ticks / TimeSpan.TicksPerDay), _progress.ChefLevel);
+            _shopScreen.Show(_progress);
+            _daily.Show(_progress);
+        }
+
+        /// <summary>The game was in the background, maybe over midnight.</summary>
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused && _phase == Phase.Shop && _daily != null) StartDay();
+        }
+
+        /// <summary>Opens the gifts by themselves once a day, but not before the player knows the game.</summary>
+        private void ShowGiftOnce()
+        {
+            if (!_progress.TutorialSeen || !_progress.Daily.BonusReady || _giftShownOn == _progress.Daily.Today) return;
+            _giftShownOn = _progress.Daily.Today;
+            ShowDaily(true);
+        }
+
+        private void OpenDaily()
+        {
+            _sounds.Play("tap");
+            StartDay();
+            ShowDaily(true);
+        }
+
+        private void CloseDaily()
+        {
+            _sounds.Play("tap");
+            ShowDaily(false);
+        }
+
+        private void ShowDaily(bool visible)
+        {
+            _daily.SetVisible(visible);
+            PlaceMessages(visible ? MenuTitleY : MessageY);
+        }
+
+        private void CollectGift()
+        {
+            var gift = _progress.ClaimDailyBonus();
+            _sounds.Play(gift != null ? "buy" : "wrong");
+            if (gift == null) return; // the button already says when the next one comes
+            _shopScreen.Show(_progress);
+            _daily.Show(_progress);
+            Save();
         }
 
         private void Update()
@@ -219,6 +274,7 @@ namespace SizzleStreet.Game
         {
             _sounds.Play("tap");
             GoTo(Phase.Shop);
+            ShowGiftOnce();
         }
 
         private void StartTutorial(bool thenPlay)
@@ -378,17 +434,17 @@ namespace SizzleStreet.Game
 
         private static string NoRoomFor(string item) => item switch
         {
-            "fries" => "Both fries stands are full. Serve one first.",
-            "bun" => "Both burger trays already have a bun.",
-            "patty" => "Both burger trays already have a patty.",
-            "cola" => "Both cola places are full. Serve one first.",
-            "fruit" => "Both smoothie places are full. Serve one first.",
-            "roll" => "Both hot dog trays already have a roll.",
-            "onion" => "Both onion ring places are full. Serve one first.",
-            "shell" => "Both taco places already have a shell.",
-            "chicken" => "Both taco places already have chicken.",
-            "pizza" => "Both pizza places are full. Serve one first.",
-            _ => "Both hot dog trays already have a sausage.",
+            "fries" => "All three fries plates are full. Serve one first.",
+            "bun" => "All three burger plates already have a bun.",
+            "patty" => "All three burger plates already have a patty.",
+            "cola" => "All three cola cups are full. Serve one first.",
+            "fruit" => "All three smoothie glasses are full. Serve one first.",
+            "roll" => "All three hot dog plates already have a roll.",
+            "onion" => "All three onion ring plates are full. Serve one first.",
+            "shell" => "All three taco plates already have a shell.",
+            "chicken" => "All three taco plates already have chicken.",
+            "pizza" => "All three pizza plates are full. Serve one first.",
+            _ => "All three hot dog plates already have a sausage.",
         };
 
         private void TapStation(int index)
@@ -477,10 +533,10 @@ namespace SizzleStreet.Game
             "hotdog" => "A hot dog needs a sausage and a roll.",
             "cola" => "Tap the cola machine to pour one.",
             "smoothie" => "Tap the fruit to blend a smoothie.",
-            "onionrings" => "Fry an onion to fill this place.",
+            "onionrings" => "Fry an onion to fill this plate.",
             "taco" => "A taco needs chicken and a shell.",
             "pizza" => "Tap the pizza box to bake one.",
-            _ => "Fry a potato to fill this stand.",
+            _ => "Fry a potato to fill this plate.",
         };
 
         // Without ADS_AND_SHOP (D-015) these two are null, and the buttons for diamonds, elite upgrades and ads are not shown.

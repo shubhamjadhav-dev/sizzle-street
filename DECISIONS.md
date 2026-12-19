@@ -363,3 +363,64 @@ six shifts without buying something in their first 100.
 - Saves from older versions keep everything. If such a player already has more than five dishes unlocked, the newest ones start off the menu.
 
 **Adding a dish later:** as in D-016; its upgrade and its machine's upgrade then appear by themselves.
+
+---
+
+## D-020 — A daily gift and three daily tasks
+
+Asked for by the project owner. Until now nothing in the game was a reason to come back tomorrow.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. A row of seven gifts that waits for the player, and three tasks a day** | A small reason to come back; nothing to lose | Less pressure than a streak, so probably a weaker pull |
+| B. A streak that starts again after a missed day | The strongest pull | Punishes people for having a life; against Constitution Art. 1 |
+| C. Daily gifts for watching an ad | More income | The gift no longer feels like one |
+
+**Chosen: A.**
+
+- **Gifts:** 30, 40, 50, 60, 80, 100 and 150 coins, the last one with 5 diamonds. A whole week is worth one to two shifts.
+- **Tasks** pay 40 coins each and 2 diamonds for all three. They pay by themselves at the end of a shift, so nobody loses a reward by
+  forgetting to collect it before midnight. A simulated calm player finishes all three within four shifts on more than 85 of 100 days.
+- **Diamonds:** playing three shifts every day gives about 19 a week from gifts and tasks, so an elite upgrade (80) about once a month.
+- **Content still lasts:** with gifts, all tasks and three fast shifts a day there is something left to buy after three weeks. `FairPlayTests` checks this.
+- **The date comes from the phone**, because the game works offline. Someone can change the date to get more gifts. That only affects their
+  own game, and a stricter rule would lock out people whose phone once had a wrong date. Look at this again if scores are ever compared online.
+- **The core never reads the date** (Constitution Art. 5): the game passes a day number to `Daily.BeginDay`.
+- **The screen opens by itself once a day**, after the tutorial and never before the first shift.
+
+---
+
+## D-021 — Painted pictures made with Google Gemini
+
+The project owner wanted the look of a finished commercial game. The pictures drawn by code (`art/sprites.mjs`) were clean but flat.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Painted pictures made by the owner with Gemini, cleaned by a script** | Rich look, free, one style for everything | AI-made art may have weak copyright protection; stores and players may ask about it |
+| B. Hire an artist | Clear ownership, best control | Costs money before the game earns any |
+| C. Buy a finished art pack | Fast, clear licence | Other games look the same; must match our foods |
+| D. Keep the drawn pictures | No work | Does not look like a finished game |
+
+**Chosen: A.** The owner's prompts describe our own foods and people and do not name or show other games.
+
+- **How it works:** source pictures on a magenta background go to `art/incoming/`. `node art/import.mjs` cuts them out, splits the customer
+  sheets into faces and writes game-sized pictures to `art/painted/`. `node art/build.mjs` then uses a painted picture instead of the drawn one
+  with the same name. Anything without a painted picture keeps its drawn one, so the game always works.
+- **The sources are not in git** (about 200 MB). The finished pictures are. The owner keeps a backup of the sources.
+- **Still drawn:** onion rings, taco, pizza, their ingredients and the oven, plus buttons, panels and small symbols.
+- **Before the store release:** check Google's current terms for using Gemini pictures in a paid game, and answer store questions about AI-made content truthfully.
+
+## D-022 — One deep counter seen from above
+
+The kitchen looked like a row of separate boxes with small food, many labels and much empty space. The project owner asked for a layout that looks like a real kitchen, in an indoor burger and pizza café instead of on a street.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. One counter seen from above: machines built in, all dishes on one mat with matching plates, ingredients in drawers in front** | Food is the biggest and brightest thing; room for three plates per dish; new dishes fit in as a new column | Machines need new pictures from above; no names under the ingredients |
+| B. Keep the boxes, only make them prettier | Little work | Still reads as a menu, not as a kitchen |
+| C. A kitchen that scrolls sideways | Any number of big machines | Food burns out of sight, which is unfair (Constitution Art. 1) |
+
+**Chosen: A.** Each dish gets three places instead of two (this changes D-014), which makes the game a little easier because more can be cooked ahead.
+Drinks are different: their cups stand at the cola machine and the blender, and are filled there, so the mat is only for food.
+Columns and drawers share the width of the screen, so the same code fits phones and tablets.
+All parts are our own drawings and our own arrangement; no other game's pictures were used.

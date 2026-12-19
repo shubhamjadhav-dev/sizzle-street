@@ -31,3 +31,6 @@ unity/*.slnx
 unity/.vscode/
 # Temporary files from Android builds
 unity/.utmp/
+
+# Source pictures for art/import.mjs: too big for git (about 200 MB). Keep a backup of this folder.
+/art/incoming/

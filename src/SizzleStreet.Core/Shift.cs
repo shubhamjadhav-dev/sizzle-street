@@ -11,6 +11,7 @@ namespace SizzleStreet.Core
         public const double DefaultSeconds = 90;
 
         private readonly List<Customer> _customers = new List<Customer>();
+        private readonly Dictionary<string, int> _served = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly int _extraPerDish, _extraPercent, _tipMultiplier;
         private readonly Func<Recipe, int> _extraFor;
 
@@ -42,6 +43,10 @@ namespace SizzleStreet.Core
         /// <summary>Experience: the prices of the dishes served, without tips and extras.</summary>
         public int EarnedXp { get; private set; }
         public int DishesServed { get; private set; }
+
+        /// <summary>How many of one dish were served.</summary>
+        public int ServedOf(string dishId) => _served.TryGetValue(dishId, out var count) ? count : 0;
+
         public int Combo { get; private set; }
 
         /// <summary>The longest combo of this shift.</summary>
@@ -133,6 +138,7 @@ namespace SizzleStreet.Core
             EarnedCoins += coins;
             EarnedXp += tray.Dish.Price;
             DishesServed++;
+            _served[tray.Dish.Id] = ServedOf(tray.Dish.Id) + 1;
             Combo++;
             BestCombo = Math.Max(BestCombo, Combo);
             return coins;

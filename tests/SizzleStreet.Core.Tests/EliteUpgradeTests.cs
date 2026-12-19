@@ -74,7 +74,7 @@ namespace SizzleStreet.Core.Tests
         public void SmartStove_NoFreePlace_KeepsFoodReadyAndMovesItLater()
         {
             var kitchen = new Kitchen(Only("fries"), With(UpgradeIds.SmartStove));
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < 4; i++)
             {
                 kitchen.Take("fries");
                 kitchen.Tick(4);

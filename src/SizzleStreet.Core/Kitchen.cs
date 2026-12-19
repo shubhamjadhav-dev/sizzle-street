@@ -8,7 +8,7 @@ namespace SizzleStreet.Core
     /// <summary>The kitchen for one shift: only the ingredients, stations and places that the menu needs.</summary>
     public sealed class Kitchen
     {
-        private const int PlacesPerDish = 2;
+        private const int PlacesPerDish = 3;
 
         private readonly bool _movesFoodByItself;
         private readonly int _portionsPerCook;

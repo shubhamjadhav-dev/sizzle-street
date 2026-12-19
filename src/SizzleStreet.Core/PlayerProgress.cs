@@ -28,7 +28,7 @@ namespace SizzleStreet.Core
         public PlayerProgress() : this(0, 0, new Dictionary<string, int>()) { }
 
         public PlayerProgress(int xp, int coins, IReadOnlyDictionary<string, int> upgradeLevels, bool tutorialSeen = false,
-            IEnumerable<string>? deliveredPurchases = null, bool freeDiamondsAvailable = true, IEnumerable<string>? dishesOff = null, int diamonds = 0)
+            IEnumerable<string>? deliveredPurchases = null, bool freeDiamondsAvailable = true, IEnumerable<string>? dishesOff = null, int diamonds = 0, Daily? daily = null)
         {
             if (xp < 0) throw new ArgumentOutOfRangeException(nameof(xp));
             if (upgradeLevels is null) throw new ArgumentNullException(nameof(upgradeLevels));
@@ -36,6 +36,7 @@ namespace SizzleStreet.Core
             Wallet = new Wallet(coins, diamonds);
             Shop = UpgradeShop.CreateDefault(upgradeLevels);
             TutorialSeen = tutorialSeen;
+            Daily = daily ?? new Daily();
             FreeDiamondsAvailable = freeDiamondsAvailable;
             _deliveredPurchases = deliveredPurchases?.ToList() ?? new List<string>();
             _dishesOff = new HashSet<string>(dishesOff ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
@@ -48,6 +49,12 @@ namespace SizzleStreet.Core
         public int ChefLevel => Core.ChefLevel.FromXp(Xp);
         public Wallet Wallet { get; }
         public UpgradeShop Shop { get; }
+
+        /// <summary>The daily bonus and the daily tasks.</summary>
+        public Daily Daily { get; }
+
+        /// <summary>What the last finished shift paid for daily tasks.</summary>
+        public DailyReward TaskReward { get; private set; } = new DailyReward(0, 0);
 
         /// <summary>True once the player finished or skipped the tutorial.</summary>
         public bool TutorialSeen { get; private set; }
@@ -159,6 +166,8 @@ namespace SizzleStreet.Core
             var levelBefore = ChefLevel;
             Wallet.Add(shift.EarnedCoins);
             Wallet.Add(stars * ShiftGoals.StarCoins);
+            TaskReward = Daily.Count(shift, stars);
+            Pay(TaskReward);
             Xp = (int)Math.Min(int.MaxValue, (long)Xp + shift.EarnedXp);
             LevelDiamonds = (ChefLevel - levelBefore) * DiamondsPerChefLevel;
             Wallet.AddDiamonds(LevelDiamonds);
@@ -166,6 +175,20 @@ namespace SizzleStreet.Core
             FreeDiamondsAvailable = true;
             KeepMenuSmall();
             return locked.Where(IsUnlocked).ToList();
+        }
+
+        /// <summary>Pays out the gift of today. Returns it, or null if it was already taken.</summary>
+        public DailyReward? ClaimDailyBonus()
+        {
+            var gift = Daily.TakeBonus();
+            if (gift != null) Pay(gift);
+            return gift;
+        }
+
+        private void Pay(DailyReward reward)
+        {
+            Wallet.Add(reward.Coins);
+            Wallet.AddDiamonds(reward.Diamonds);
         }
 
         /// <summary>Pays out the bonus ad, once per shift. Returns the coins added.</summary>
