@@ -16,7 +16,7 @@ const add = (w, h, names, extra = {}) => names.split(' ').forEach((name) => jobs
 add(256, 256, 'bun roll dish_cola dish_fries dish_hotdog dish_smoothie fries_burnt fries_cooked fries_raw patty_burnt patty_cooked patty_raw sausage_burnt sausage_cooked sausage_raw');
 add(256, 256, 'fruit_raw', { fill: 0.6 }); // has to fit into the jar of the blender; the smoothie in the jar stays a drawn one
 add(400, 300, 'blender fryer grill oven');
-add(280, 220, 'crate_bun crate_cola crate_fries crate_fruit crate_patty crate_roll crate_sausage crate_onion crate_shell crate_chicken crate_pizza', { bottom: true });
+add(360, 236, 'crate_bun crate_fries crate_fruit crate_patty crate_roll crate_sausage crate_onion crate_shell crate_chicken crate_pizza', { stretch: true, shadow: 10 });
 add(200, 200, 'up_chair up_double up_fresh up_gold up_pan up_smart up_stove up_vip');
 add(256, 256, 'dish_onionrings dish_taco onion_raw onion_cooked onion_burnt chicken_raw chicken_cooked chicken_burnt pizza_raw pizza_cooked pizza_burnt shell');
 add(260, 220, 'diamonds_large diamonds_medium diamonds_small');
@@ -25,14 +25,14 @@ add(160, 160, 'star_on');
 const same = (from, to, w, h, extra = {}) => jobs.push({ kind: 'cut', from, to, w, h, ...extra });
 same('burger', 'dish_burger', 256, 256);
 same('pizza_cooked', 'dish_pizza', 256, 256);
-same('blender', 'top_blender', 240, 460, { bottom: true }); // until there is one painted from above
-add(344, 552, 'top_grill top_fryer top_oven');
-add(240, 460, 'top_blender', { bottom: true });
-add(540, 690, 'top_cola', { bottom: true });
-add(300, 200, 'plate');
-add(300, 420, 'prop_board');
-add(220, 420, 'prop_towel');
-add(300, 300, 'prop_sauces');
+add(376, 552, 'top_grill top_fryer top_oven', { stretch: true, shadow: 14 });
+add(380, 524, 'top_blender', { bottom: true, shadow: 14 });
+add(400, 552, 'top_cola', { stretch: true, shadow: 14, level: { slope: 0.16, left: 515 } }); // painted turned to the side
+jobs.push({ kind: 'counter', from: 'counter', to: 'counter', w: 2048 });
+add(300, 200, 'plate', { stretch: true, shadow: 8 });
+add(300, 420, 'prop_board', { shadow: 14 });
+add(220, 420, 'prop_towel', { shadow: 14 });
+add(300, 300, 'prop_sauces', { shadow: 10 });
 jobs.push({ kind: 'background', from: 'cafe', to: 'background', w: 2400, h: 1350 });
 jobs.push({ kind: 'sign', from: 'sign', to: 'sign', w: 900, h: 260 });
 const faces = ['happy', 'happy_blink', 'neutral', 'neutral_blink', 'angry', 'love'];
@@ -46,19 +46,44 @@ function draw(job, img) {
   g.drawImage(img, 0, 0);
   const result = [];
   const put = (name, c) => result.push([name, c.toDataURL('image/png')]);
-  if (job.kind === 'background') { // a little less than the whole picture, placed so that the counter edge is where the customers stand
-    const c = canvas(job.w, job.h), k = 0.06, o = c.getContext('2d');
+  if (job.kind === 'background') { // the room ends where the counter of the game begins, so it is a little flatter than painted
+    const c = canvas(job.w, job.h), o = c.getContext('2d'), top = 0.08, edge = 0.654, at = 690;
     o.imageSmoothingQuality = 'high';
-    o.drawImage(img, W * k, H * (k - 0.007), W * (1 - 2 * k), H * (1 - 2 * k), 0, 0, job.w, job.h);
+    o.drawImage(img, 0, H * top, W, H * (edge - top), 0, 0, job.w, at);
+    o.drawImage(img, 0, H * edge, W, H * (0.885 - edge), 0, at, job.w, job.h - at); // without the mark of the painting program
     put(job.to, c);
     return result;
+  }
+
+  if (job.kind === 'counter') { // three planks and the edge, and the cupboard doors as far as the mark of the painting program
+    const part = (name, from, to, h) => {
+      const c = canvas(job.w, h), o = c.getContext('2d');
+      o.imageSmoothingQuality = 'high';
+      o.drawImage(img, 0, H * from, W, H * (to - from), 0, 0, job.w, h);
+      put(name, c);
+    };
+    part(job.to + '_top', 0.2135, 0.692, 480);
+    part(job.to + '_front', 0.693, 0.888, 240);
+    return result;
+  }
+  if (job.level) { // makes the front of a machine straight and cuts off the side we would not see
+    const { slope, left } = job.level;
+    g.fillStyle = '#f0f';
+    g.fillRect(0, 0, W, H);
+    g.setTransform(1, slope, 0, 1, 0, -slope * W * 0.57);
+    g.drawImage(img, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillRect(0, 0, left, H);
+    const strip = g.getImageData(left, 0, 12, H), q = strip.data;
+    for (let i = 0; i < q.length; i += 4) if (Math.min(q[i], q[i + 2]) - q[i + 1] < 60) { q[i] = 60; q[i + 1] = 16; q[i + 2] = 16; }
+    g.putImageData(strip, left, 0);
   }
 
   // 1 = background. Magenta has much more red and blue than green; a pale glow around some people is magenta mixed with white.
   const data = g.getImageData(0, 0, W, H), p = data.data, back = new Uint8Array(W * H), todo = [];
   for (let i = 0; i < W * H; i++) {
     const r = p[i * 4], gr = p[i * 4 + 1], b = p[i * 4 + 2], x = i % W, y = (i / W) | 0;
-    if ((Math.min(r, b) - gr > 60 && Math.abs(r - b) < 70) || (x > W * 0.84 && y > H * 0.84)) { back[i] = 1; todo.push(i); }
+    if ((Math.min(r, b) - gr > 60 && Math.abs(r - b) < 70) || (x > W * 0.89 && y > H * 0.89)) { back[i] = 1; todo.push(i); }
   }
   const around = [1, -1, W, -W];
   while (todo.length) {
@@ -115,7 +140,17 @@ function draw(job, img) {
 
   if (job.kind === 'cut') {
     const b = box(0, W);
-    put(job.to, place(b, (job.fill ?? 0.97) * Math.min(job.w / b.w, job.h / b.h), job.bottom));
+    if (job.shadow) { // lies on the counter
+      const s = job.shadow, c = canvas(job.w, job.h), o = c.getContext('2d');
+      let w = job.w - 2 * s, h = job.h - 2 * s;
+      if (!job.stretch) { const k = Math.min(w / b.w, h / b.h); w = b.w * k; h = b.h * k; }
+      o.imageSmoothingQuality = 'high';
+      o.shadowColor = 'rgba(42,15,8,.55)';
+      o.shadowBlur = s;
+      o.shadowOffsetY = s * 0.5;
+      o.drawImage(scaled(b, w, h), (job.w - w) / 2, job.bottom ? job.h - h - s * 1.5 : s * 0.5, w, h);
+      put(job.to, c);
+    } else put(job.to, place(b, (job.fill ?? 0.97) * Math.min(job.w / b.w, job.h / b.h), job.bottom));
   } else if (job.kind === 'people') {
     // People stand next to each other; empty columns separate them.
     const people = [];

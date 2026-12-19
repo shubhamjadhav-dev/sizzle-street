@@ -14,12 +14,13 @@ namespace SizzleStreet.Game
         private readonly Ui _ui;
         private readonly Image _food;
         private readonly Image? _cup, _liquid, _stream; // only for drinks: the empty cup, what is in it and what runs into it
-        private readonly float _size;
+        private readonly float _size, _tap;
         private int _shown = -1;
         private float _time, _pop, _hold, _poured = 1;
         private bool _dirty;
 
-        public TrayView(Ui ui, Transform parent, string dishId, float x, float y, float width, float height, Action onTap, float drinkSize = 0, Color liquid = default)
+        /// <param name="tap">For drinks: how far above the middle of the cup the liquid comes from, as a part of its size.</param>
+        public TrayView(Ui ui, Transform parent, string dishId, float x, float y, float width, float height, Action onTap, float drinkSize = 0, float tap = 0, Color liquid = default)
         {
             _ui = ui;
             var root = ui.Block(parent, "tray_" + dishId, x, y, width, height, Color.clear); // the whole place can be tapped, not only the plate
@@ -27,6 +28,7 @@ namespace SizzleStreet.Game
             if (drinkSize > 0)
             {
                 _size = drinkSize;
+                _tap = tap;
                 _liquid = ui.Picture(root.transform, "fill_" + dishId, 0, 14, drinkSize, drinkSize);
                 _liquid.type = Image.Type.Filled;
                 _liquid.fillMethod = Image.FillMethod.Vertical;
@@ -85,7 +87,7 @@ namespace SizzleStreet.Game
             _liquid!.gameObject.SetActive(pouring);
             _liquid.fillAmount = filled;
             _stream!.gameObject.SetActive(pouring);
-            var top = 14 + _size * 0.5f;
+            var top = 14 + _size * _tap;
             var level = 14 + _size * (filled - 0.5f);
             _stream.rectTransform.sizeDelta = new Vector2(12 + 3 * Mathf.Sin(_time * 40), top - level + 6);
             _stream.rectTransform.anchoredPosition = new Vector2(0, (top + level) / 2);

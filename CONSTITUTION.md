@@ -32,3 +32,8 @@ Any future analytics or backend must be opt-in and documented in `DECISIONS.md` 
 ## Article 7 — Humans own decisions
 AI assistants may propose code and options, but every significant choice is recorded in `DECISIONS.md`
 with the alternatives considered, and every merged change is reviewed by a human.
+
+## Article 8 — Ask for missing pictures, do not make them up
+The project owner makes the game's pictures. When a picture is missing or not good enough, an AI assistant
+tells the owner which one is needed (file name, what it shows, and the prompt) and does not spend effort on
+drawing or faking a replacement. Cutting out, resizing and placing the owner's pictures is fine.

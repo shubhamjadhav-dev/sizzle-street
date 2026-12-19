@@ -11,7 +11,7 @@ namespace SizzleStreet.Game
     internal sealed class StationView
     {
         public const float Height = 345;
-        private const float FrontY = -144; // the front side, below the food
+        private const float FrontY = -147; // the front side, below the food
 
         private readonly Ui _ui;
         private readonly Image _food, _steam, _smoke, _bar, _glow, _warn;
@@ -28,11 +28,11 @@ namespace SizzleStreet.Game
             _ui = ui;
             _hot = sprite != "blender";
             var blender = sprite == "blender"; // stands at the back, with the glasses in front of it
-            var frontY = blender ? -100 : FrontY;
+            var frontY = blender ? -104 : FrontY;
             _barWidth = blender ? 110 : 150;
-            _foodY = blender ? 20 : 27;
-            var foodSize = blender ? 82 : sprite == "oven" ? 160 : 152; // fits on the grate and inside the oil, the oven and the jar
-            var root = ui.Picture(parent, "top_" + sprite, x, blender ? 76 : 0, WidthOf(sprite), blender ? 288 : Height);
+            _foodY = blender ? -18 : sprite == "oven" ? 16 : 25;
+            var foodSize = blender ? 78 : sprite == "oven" ? 138 : 140; // fits on the grate and inside the oil, the oven and the jar
+            var root = ui.Picture(parent, "top_" + sprite, x, blender ? 64 : 0, WidthOf(sprite), blender ? 262 : Height);
             root.name = sprite;
             if (!blender) Lean.Add(root, x);
             var lean = blender ? 0 : Lean.At(x, FrontY) - x; // the front side is further out than the food
@@ -50,7 +50,7 @@ namespace SizzleStreet.Game
             _status = ui.Label(root.transform, "", lean, frontY, (blender ? 220 : WidthOf(sprite)) - 10, 66, 42, Color.white, outlined: true);
         }
 
-        public static float WidthOf(string sprite) => sprite == "blender" ? 150 : sprite == "oven" ? 230 : 215;
+        public static float WidthOf(string sprite) => sprite == "blender" ? 190 : 235;
 
         /// <summary>Where the food sits, for things flying to or from it.</summary>
         public Transform Food => _food.transform;
