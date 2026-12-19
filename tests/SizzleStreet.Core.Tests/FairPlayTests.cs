@@ -10,10 +10,12 @@ namespace SizzleStreet.Core.Tests
     public class FairPlayTests
     {
         /// <summary>Plays a shift like an unhurried person: one tap every 1.2 seconds.</summary>
-        internal static Shift Play(PlayerProgress progress, int seed, double secondsPerTap = 1.2)
+        internal static Shift Play(PlayerProgress progress, int seed, double secondsPerTap = 1.2) => Play(progress, seed, out _, secondsPerTap);
+
+        private static Shift Play(PlayerProgress progress, int seed, out Kitchen kitchen, double secondsPerTap = 1.2)
         {
             var shift = new Shift(extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent, tipMultiplier: progress.Shop.TipMultiplier);
-            var kitchen = new Kitchen(progress.Menu, progress.Shop);
+            kitchen = new Kitchen(progress.Menu, progress.Shop);
             var arrivals = new CustomerArrivals(progress.Menu, seed, progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(progress.ChefLevel));
             while (!shift.IsOver)
             {
@@ -87,6 +89,26 @@ namespace SizzleStreet.Core.Tests
                 var shop = AfterShifts(60, seed).Shop;
                 Assert.That(shop.IdsFor(Currency.Coins).All(id => shop.GetNextCost(id) is null), Is.True, "seed " + seed);
             }
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(3, 1)]
+        [TestCase(5, 2)]
+        [TestCase(8, 4)]
+        [TestCase(30, 5)]
+        public void ShiftGoals_CalmPlayerWithoutEliteUpgrades_GetsAllStarsInMostShifts(int chefLevel, int upgradeLevel)
+        {
+            var all = Enumerable.Range(1, 200).Count(seed =>
+            {
+                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, new Dictionary<string, int>
+                {
+                    [UpgradeIds.FasterStove] = upgradeLevel, [UpgradeIds.ComfyChairs] = upgradeLevel,
+                    [UpgradeIds.SturdyPans] = upgradeLevel, [UpgradeIds.FreshIngredients] = upgradeLevel,
+                });
+                var shift = Play(progress, seed, out var kitchen);
+                return ShiftGoals.CountStars(ShiftGoals.Choose(chefLevel, seed), shift, kitchen) == ShiftGoals.PerShift;
+            });
+            Assert.That(all, Is.GreaterThan(120), "of 200 shifts");
         }
 
         [TestCase(UpgradeIds.FasterStove)]

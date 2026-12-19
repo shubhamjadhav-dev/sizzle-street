@@ -25,11 +25,13 @@ progression comes from coins and experience earned in the kitchen, and failure i
 1. **Cooking stations with timers** — put an ingredient on a station (grill, fryer, pot); it moves from *cooking* → *ready* → *burnt*. Collecting at the right time is the core skill.
 2. **Customer orders and serving** — customers order one to three dishes and can be given them one at a time. Each kind of dish has its own place on the counter. Each customer has a patience timer.
 3. **Coins, tips and combos** — each correct serve pays the recipe price plus a tip that grows with remaining patience. Consecutive correct serves build a combo bonus; a lost customer resets it.
-4. **Shifts** — the player opens the kitchen for 90 seconds and keeps everything they earn. There is no goal to miss and nothing to lose.
+4. **Shifts** — the player opens the kitchen for 90 seconds and keeps everything they earn. There is nothing to lose.
 5. **Chef level** — every dish served gives experience (XP). A higher chef level unlocks new food: burger and fries from the start, hot dog at level 2, cola at level 3, smoothie at level 5. The kitchen grows with it.
 6. **Kitchen upgrades** — spend coins between shifts: Faster Stove (cooks faster), Comfy Chairs (more patience), Sturdy Pans (food burns later), Fresh Ingredients (more coins per dish). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
 7. **Elite upgrades** — four strong upgrades bought with diamonds: Smart Stove (food goes to its place by itself and never burns), Double Stove (everything cooked or blended makes two), VIP Lounge (customers wait twice as long and tip double), Golden Plates (50% more coins).
 8. **Own menu** — the player chooses which unlocked dishes the restaurant sells. Customers only order those.
+9. **Shift goals and stars** — every shift has three goals. Each one reached gives a star and a few coins. Missing them costs nothing.
+10. **Boosters** — optional help for one shift, bought with coins: more time, a stove that burns nothing, or a plate of cookies that calms everyone.
 
 ### Earning money (D-008, D-015)
 
@@ -211,3 +213,29 @@ Main flow:
 
 **Error flow E1 — not enough diamonds:** rejected with `InsufficientDiamonds`; nothing changes, coins cannot be used instead, and the player is told how to get diamonds.
 **Error flow E2 — already owned:** rejected with `MaxLevelReached`.
+
+### UC-13: Reach shift goals
+**Actor:** Player · **Precondition:** start screen is open.
+
+Main flow:
+1. The player taps "Open kitchen". Before the shift starts they see its three goals: earn coins; serve dishes or reach a combo; burn nothing or lose no customer.
+2. During the shift the top bar shows how far each goal is. A reached goal turns into a star at once.
+3. After the shift every goal shows a star or stays grey. Every star pays 15 coins.
+
+Goals depend on the chef level only, so upgrades make them easier. They can all be reached without elite upgrades and boosters. Stars give no experience.
+
+**Error flow E1 — goal missed:** it gives no star; everything earned is kept, and the player sees which goal it was.
+**Error flow E2 — nothing served:** "burn nothing" and "lose no customer" give no star for doing nothing.
+
+### UC-14: Use a booster
+**Actor:** Player · **Precondition:** the goals of the next shift are shown (UC-13).
+
+Main flow:
+1. The player taps the boosters they want; each shows its effect and price in coins: Extra Time (20 seconds more), Cool Stove (nothing burns), Cookies (one plate).
+2. The shift starts, the coins are taken and the boosters work for this shift only.
+3. Cookies: the player taps the plate once during the shift, and every waiting customer gets their full patience back.
+
+**Error flow E1 — not enough coins:** rejected with `NotEnoughCoins`; nothing is taken and nothing starts.
+**Error flow E2 — not needed:** with the Smart Stove, food never burns, so the Cool Stove is not sold (`NotNeeded`).
+**Error flow E3 — nobody is waiting:** the plate stays and can be used later.
+**Error flow E4 — shift left early:** nothing from that shift counts (UC-5), so the coins for the boosters are not lost either.
