@@ -137,22 +137,8 @@ const coinArt = ink(`<circle cx="64" cy="64" r="54" fill="#ffc22e"/>`) + `<circl
 const star = (fill) => svg(160, 160, ink(`<path d="M80 14 L100 58 L148 63 L112 95 L123 142 L80 117 L37 142 L48 95 L12 63 L60 58Z" fill="${fill}"/>`, 9) + shine('M44 72 L68 69 L78 46', 8, 0.6));
 const button = (a, b, c) => svg(200, 140, ink(`<rect x="8" y="8" width="184" height="124" rx="40" fill="${c}"/>`) + `<rect x="12" y="12" width="176" height="100" rx="36" fill="${a}"/><rect x="26" y="20" width="148" height="28" rx="14" fill="${b}" fill-opacity=".8"/>`);
 const panel = (fill, edge) => svg(240, 240, ink(`<rect x="8" y="8" width="224" height="224" rx="48" fill="${edge}"/>`, 9) + `<rect x="26" y="26" width="188" height="188" rx="34" fill="${fill}"/>`);
-const windows = (x, y, cols, rows, seed) => { let s = ''; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s += `<rect x="${x + c * 58}" y="${y + r * 78}" width="34" height="48" rx="5" fill="${(r * 3 + c * 5 + seed) % 4 < 2 ? '#ffd27a' : '#46366b'}"/>`; return s; };
-const building = (x, w, top, col, seed) => `<path d="M${x} 720 L${x} ${top} L${x + w} ${top} L${x + w} 720Z" fill="${col}"/><rect x="${x - 10}" y="${top - 18}" width="${w + 20}" height="24" rx="6" fill="${col}"/>` + windows(x + 34, top + 40, Math.floor((w - 50) / 58), Math.ceil((700 - top) / 78), seed);
-const lights = [...Array(25)].map((_, i) => { const x = i * 100, y = 262 + 46 * Math.sin(((i % 6) / 6) * Math.PI); return `<circle cx="${x}" cy="${y + 12}" r="52" fill="url(#glow)"/><circle cx="${x}" cy="${y + 12}" r="11" fill="${['#ffe27a', '#ff9d6c', '#9be7d8'][i % 3]}"/>`; }).join('');
-const wire = [...Array(5)].map((_, k) => `M${k * 600} 262 Q${k * 600 + 300} 356 ${k * 600 + 600} 262`).join(' ');
-const planks = [...Array(5)].map((_, i) => `<rect y="${742 + i * 124}" width="2400" height="124" fill="${i % 2 ? "#fff" : "#7a3d12"}" fill-opacity=".05"/><path d="M0 ${866 + i * 124} L2400 ${866 + i * 124}" stroke="#a9632f" stroke-width="5"/>` + [0, 1, 2, 3, 4, 5].map((k) => `<path d="M${(i * 170) % 420 + k * 430} ${790 + i * 124 + (k % 3) * 18} q110 -14 230 0" fill="none" stroke="#a9632f" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`).join("")).join("");
-const background = svg(2400, 1350,
-  `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a6b"/><stop offset=".55" stop-color="#b5507c"/><stop offset="1" stop-color="#ff9a5c"/></linearGradient><filter id="far" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="5"/></filter><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c" stop-opacity="0"/><stop offset="1" stop-color="#ffae6b" stop-opacity=".6"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3b1e"/><stop offset="1" stop-color="#4e2213"/></linearGradient><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a48"/><stop offset="1" stop-color="#b96c34"/></linearGradient></defs>` +
-  `<rect width="2400" height="720" fill="url(#s)"/><g filter="url(#far)">` + building(-30, 330, 330, '#5d3f7d', 1) + building(330, 270, 420, '#6f4786', 2) + building(640, 380, 300, '#553a78', 3) + building(1060, 260, 440, '#744a89', 0) + building(1350, 360, 340, '#5a3c7b', 2) + building(1750, 280, 410, '#6f4786', 1) + building(2070, 360, 310, '#573a79', 3) +
-  `<rect y="420" width="2400" height="300" fill="url(#haze)"/></g>` +
-  `<path d="${wire}" fill="none" stroke="#2c1d4d" stroke-width="5"/>` + lights +
-  `<rect y="690" width="2400" height="330" fill="url(#t)"/><g clip-path="inset(0 0 330px 0)">${planks}</g><rect y="684" width="2400" height="44" fill="#ffc98a"/><rect y="684" width="2400" height="10" fill="#fff0d0"/><rect y="728" width="2400" height="16" fill="#6b2f12" fill-opacity=".35"/>` +
-  `<rect y="1012" width="2400" height="338" fill="url(#f)"/><rect y="1004" width="2400" height="30" fill="#f0a861"/><rect y="1004" width="2400" height="8" fill="#ffdcae"/><rect y="1034" width="2400" height="26" fill="#2a0f08" fill-opacity=".4"/>` + [...Array(13)].map((_, i) => `<rect x="${i * 200 + 6}" y="1072" width="188" height="300" rx="10" fill="#fff" fill-opacity=".05"/>`).join(''));
 
 export const sprites = {
-  background,
-  awning: svg(240, 150, ['#e2403a', '#fff4e0'].map((c, i) => `<path d="M${i * 120} 0 L${i * 120 + 120} 0 L${i * 120 + 120} 100 A60 42 0 0 1 ${i * 120} 100Z" fill="${c}" stroke="${O}" stroke-width="6"/>`).join('') + `<rect width="240" height="22" fill="#000" fill-opacity=".12"/>`),
   patty_raw: item(patty('raw')), patty_cooked: item(patty('cooked')), patty_burnt: item(patty('burnt')),
   sausage_raw: item(sausage('raw')), sausage_cooked: item(sausage('cooked')), sausage_burnt: item(sausage('burnt')),
   fries_raw: item(friesPile('raw'), 1), fries_cooked: item(friesPile('cooked'), 1), fries_burnt: item(friesPile('burnt'), 1),
@@ -308,3 +294,93 @@ Object.assign(sprites, {
   crate_pizza: svg(280, 220, shadow(140, 206, 118, 12) + ink('<path d="M36 70 L244 70 L262 116 L18 116Z" fill="#b87432"/>') + at(140, 82, 0.72, pizza('raw')) + ink('<rect x="14" y="112" width="252" height="100" rx="12" fill="#e8c48c"/>') + '<path d="M26 128 L254 128" stroke="#b87432" stroke-width="5" stroke-dasharray="16 10"/>'),
   tray_pizza: trays.tray_burger,
 });
+
+// ---------- the counter, seen from above ----------
+// Everything here is seen from the same high angle: a flat top and a narrow front side below it.
+const fade = (id, stops, dir = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${dir}>${stops.map(([at, c, o = 1]) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`).join('')}</linearGradient>`;
+const round = (x, y, w, h, r, rest) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${rest}/>`;
+const boards = (x, y, w, h, rows, dark) => [...Array(rows)].map((_, i) => { const t = h / rows, top = y + i * t; return round(x, top, w, t, 0, `fill="${i % 2 ? '#fff' : dark}" fill-opacity=".06"`) +
+  `<path d="M${x} ${top + t} h${w}" stroke="${dark}" stroke-width="4" stroke-opacity=".55"/>` + [...Array(7)].map((_, k) => `<path d="M${x + (i * 190) % 330 + k * w / 7} ${top + t * (0.3 + (k % 3) * 0.2)} q${w / 40} -${t / 8} ${w / 12} 0" fill="none" stroke="${dark}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`).join(''); }).join('');
+const counterTop = svg(2400, 480, `<defs>${fade('ct', [[0, '#d98f4e'], [0.3, '#c67a3c'], [1, '#b0632c']])}${fade('cl', [[0, '#f0b171'], [1, '#8f4a20']])}</defs>` +
+  round(0, 0, 2400, 452, 0, 'fill="url(#ct)"') + boards(0, 0, 2400, 452, 5, '#6b2f12') + round(0, 0, 2400, 10, 0, 'fill="#ffd9a3"') + round(0, 0, 2400, 4, 0, `fill="${O}" fill-opacity=".8"`) +
+  round(0, 448, 2400, 32, 0, 'fill="url(#cl)"') + round(0, 448, 2400, 5, 0, 'fill="#ffe2b5"') + round(0, 475, 2400, 5, 0, `fill="${O}"`));
+// The front of the counter: one cupboard door, repeated along the whole screen.
+const counterFront = svg(300, 400, `<defs>${fade('cf', [[0, '#1f5f63'], [0.2, '#2c7f82'], [1, '#216569']])}</defs><rect width="300" height="400" fill="url(#cf)"/><rect width="300" height="34" fill="#0d2d30" fill-opacity=".45"/>` +
+  round(18, 44, 264, 400, 16, `fill="#34959a" ${line(5, '#123f43')}`) + round(42, 70, 216, 400, 12, `fill="#287a7e" ${line(4, '#17494d')}`) + shine('M34 56 L262 56', 5, 0.35) + `<rect x="-3" width="6" height="400" fill="#123f43"/><rect x="297" width="6" height="400" fill="#123f43"/>`);
+// Stretchable: the mat for finished food, and a pulled-out drawer for one ingredient.
+const mat = svg(240, 240, `<defs>${fade('mt', [[0, '#35b3b8'], [1, '#1c858f']])}</defs>` + round(10, 18, 220, 216, 40, 'fill="#2a0f08" fill-opacity=".35" filter="url(#soft)"') +
+  round(8, 6, 224, 222, 40, `fill="#136069" ${line(5)}`) + round(8, 6, 224, 210, 40, 'fill="#5fd0d0"') + round(17, 14, 206, 194, 33, 'fill="url(#mt)"') + shine('M50 24 L190 24', 5, 0.5));
+const drawer = svg(240, 240, `<defs>${fade('dw', [[0, '#3a1d12'], [1, '#6f3d20']])}${fade('dr', [[0, '#f0b171'], [1, '#a85d2a']])}</defs>` +
+  round(6, 12, 228, 222, 26, 'fill="#1a0a06" fill-opacity=".5" filter="url(#soft)"') + round(8, 6, 224, 224, 24, `fill="url(#dr)" ${line(5)}`) + round(24, 20, 192, 176, 14, `fill="url(#dw)" ${line(4)}`) + shine('M30 13 L210 13', 4, 0.6));
+const plate = svg(300, 200, shadow(150, 122, 132, 62, 0.4) + `<defs>${fade('pl', [[0, '#ffffff'], [1, '#dfe4ee']])}${fade('pi', [[0, '#e3e8f1'], [1, '#ffffff']])}</defs>` +
+  `<ellipse cx="150" cy="106" rx="140" ry="80" fill="#aab4c8" ${line(4, '#6b5560')}/><ellipse cx="150" cy="98" rx="140" ry="78" fill="url(#pl)"/><ellipse cx="150" cy="99" rx="102" ry="54" fill="url(#pi)" stroke="#c6cedd" stroke-width="3"/>` + shine('M34 76 Q62 38 112 28', 6, 0.95));
+// Machines are sunk into the counter: a steel frame, what is inside it, and a front side with a knob.
+let machines = 0;
+const sunk = (inside, front) => { const id = 'm' + machines++; return svg(344, 552, `<defs>${fade(id, [[0, '#f7f9fc'], [0.5, '#c3ccdb'], [1, '#8f9bb1']])}${fade(id + 'f', [[0, '#8c98ad'], [1, '#5e6a80']])}<clipPath id="${id}c">${round(34, 34, 276, 392, 26, '')}</clipPath></defs>` +
+  round(14, 22, 316, 522, 36, 'fill="#2a0f08" fill-opacity=".4" filter="url(#soft)"') + round(8, 8, 328, 528, 34, `fill="url(#${id}f)" ${line(6)}`) + round(11, 11, 322, 444, 32, `fill="url(#${id})"`) + round(30, 30, 284, 400, 30, `fill="#241519" ${line(4, '#3b2a30')}`) +
+  `<g clip-path="url(#${id}c)">${inside}</g>` + round(34, 34, 276, 26, 12, 'fill="#000" fill-opacity=".28"') + shine('M44 19 L300 19', 5, 0.9) + front + '<path d="M14 456 L330 456" stroke="#4d586d" stroke-width="4"/>'); };
+const knob = (x) => `<circle cx="${x}" cy="498" r="24" fill="#2f3644" ${line(5)}/><circle cx="${x}" cy="494" r="18" fill="#4d586d"/><path d="M${x} 494 L${x + 8} 479" ${line(6, '#ffb02e')}/>`;
+const embers = [[70, 110, 60], [180, 70, 70], [270, 150, 64], [110, 230, 76], [230, 260, 80], [80, 350, 66], [190, 380, 74], [290, 350, 60]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#em)"/>`).join('');
+const topGrill = sunk(`<defs><radialGradient id="em"><stop offset="0" stop-color="#ffc24a"/><stop offset=".35" stop-color="#ff6a1f" stop-opacity=".85"/><stop offset="1" stop-color="#8a1f0c" stop-opacity="0"/></radialGradient></defs><rect x="34" y="34" width="276" height="392" fill="#4a130c"/>${embers}` +
+  [...Array(9)].map((_, i) => `<rect x="${42 + i * 30}" y="30" width="15" height="400" rx="7" fill="#1f1a20"/><rect x="${45 + i * 30}" y="30" width="5" height="400" rx="2" fill="#a9b2c4" fill-opacity=".75"/>`).join('') + [110, 346].map((y) => `<rect x="30" y="${y}" width="284" height="13" rx="6" fill="#1f1a20"/><rect x="30" y="${y + 2}" width="284" height="4" rx="2" fill="#a9b2c4" fill-opacity=".7"/>`).join(''), knob(80) + knob(264));
+const oilBubbles = [...Array(34)].map((_, i) => [48 + (i * 83) % 250, 66 + (i * 137) % 340, 5 + (i * 7) % 11]).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe9a0" fill-opacity=".65" stroke="#e08a14" stroke-width="2.5"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 3.5}" fill="#fff"/>`).join('');
+const topFryer = sunk(`<defs><radialGradient id="oil" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#ffd35a"/><stop offset=".6" stop-color="#f5a21f"/><stop offset="1" stop-color="#b8620c"/></radialGradient></defs><rect x="34" y="34" width="276" height="392" fill="url(#oil)"/>${oilBubbles}` +
+  `<g stroke="#79859b" stroke-width="4" stroke-opacity=".5" fill="none">${[...Array(8)].map((_, i) => `<path d="M${62 + i * 32} 56 L${62 + i * 32} 404"/>`).join('')}${[...Array(11)].map((_, i) => `<path d="M54 ${66 + i * 33} L290 ${66 + i * 33}"/>`).join('')}</g><rect x="50" y="52" width="244" height="356" rx="20" fill="none" stroke="#5c6579" stroke-width="13"/><rect x="50" y="50" width="244" height="356" rx="20" fill="none" stroke="#dfe6f0" stroke-width="6"/>`,
+  knob(80) + '<circle cx="250" cy="496" r="12" fill="#5fe07a" stroke="#4a2018" stroke-width="4"/><circle cx="286" cy="496" r="12" fill="#e2493f" stroke="#4a2018" stroke-width="4"/>');
+const hearth = [...Array(9)].map((_, r) => [...Array(5)].map((_, c) => `<rect x="${10 + c * 74 + (r % 2) * -36}" y="${34 + r * 45}" width="68" height="39" rx="6" fill="${['#b9583a', '#a64b30', '#c4654a'][(r * 2 + c) % 3]}"/>`).join('')).join('');
+const fire = [...Array(14)].map((_, i) => { const a = (i / 14) * 360; return `<g transform="translate(172 232) rotate(${a})"><path d="M-20 -126 Q-26 -152 0 -176 Q26 -152 20 -126Z" fill="#ff7a1f"/><path d="M-10 -126 Q-13 -142 0 -156 Q13 -142 10 -126Z" fill="#ffd257"/></g>`; }).join('');
+const topOven = sunk(`<rect x="34" y="34" width="276" height="392" fill="#6d2f1d"/>${hearth}${fire}<circle cx="172" cy="236" r="130" fill="#8f877c" stroke="#4a3a34" stroke-width="6"/><circle cx="172" cy="230" r="126" fill="#d9d0c0"/><circle cx="172" cy="230" r="104" fill="none" stroke="#b5aa98" stroke-width="4"/>`, knob(172));
+Object.assign(sprites, { counter_top: counterTop, counter_front: counterFront, panel_mat: mat, panel_drawer: drawer, plate, top_grill: topGrill, top_fryer: topFryer, top_oven: topOven,
+  top_blender: svg(240, 460, at(120, 330, 0.9, `<g transform="translate(-200 -220)">${sprites.blender.svg.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`)) });
+
+// Things lying on the counter where there is room.
+const soft = (x, y, w, h, r) => round(x, y, w, h, r, 'fill="#2a0f08" fill-opacity=".4" filter="url(#soft)"');
+const slice = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e2403a" ${line(5)}/><circle cx="${x}" cy="${y}" r="${r * 0.78}" fill="#ff7a5c"/>` + [0, 72, 144, 216, 288].map((a) => `<ellipse cx="${x}" cy="${y - r * 0.45}" rx="${r * 0.15}" ry="${r * 0.24}" fill="#ffd98a" transform="rotate(${a} ${x} ${y})"/>`).join('');
+const bottle = (x, color, light) => `<ellipse cx="${x}" cy="262" rx="46" ry="18" fill="#2a0f08" fill-opacity=".4" filter="url(#soft)"/>` + ink(`<path d="M${x - 14} 70 L${x - 6} 18 Q${x} 8 ${x + 6} 18 L${x + 14} 70Z" fill="${light}"/><rect x="${x - 24}" y="66" width="48" height="26" rx="9" fill="${light}"/><path d="M${x - 30} 92 L${x + 30} 92 Q${x + 42} 110 ${x + 42} 140 L${x + 38} 244 Q${x + 36} 260 ${x + 18} 260 L${x - 18} 260 Q${x - 36} 260 ${x - 38} 244 L${x - 42} 140 Q${x - 42} 110 ${x - 30} 92Z" fill="${color}"/>`, 5);
+Object.assign(sprites, {
+  prop_board: svg(300, 420, soft(26, 34, 254, 376, 34) + ink(`<path d="M50 70 L110 70 Q120 14 150 14 Q180 14 190 70 L250 70 Q276 70 276 98 L276 374 Q276 402 248 402 L52 402 Q24 402 24 374 L24 98 Q24 70 50 70Z" fill="#f3c88a"/>`, 6) + '<circle cx="150" cy="46" r="12" fill="#8f4a20"/>' +
+    [130, 200, 270, 340].map((y) => `<path d="M44 ${y} q100 -12 210 0" fill="none" stroke="#c98c4a" stroke-width="4" stroke-opacity=".7"/>`).join('') + slice(92, 160, 42) + slice(150, 218, 42) + slice(94, 284, 42) +
+    ink('<path d="M208 110 Q250 130 244 260 L206 260Z" fill="#dfe6f0"/><rect x="204" y="258" width="38" height="116" rx="14" fill="#5a3524"/>', 5)),
+  prop_towel: svg(220, 420, soft(22, 26, 184, 384, 14) + ink('<path d="M18 22 Q110 8 202 22 L206 398 Q110 412 14 398Z" fill="#fff6e6"/>', 6) + [44, 96, 148].map((x) => `<path d="M${x} 18 Q${x - 6} 210 ${x} 404 L${x + 26} 404 Q${x + 20} 210 ${x + 26} 16Z" fill="#e2564a" fill-opacity=".9"/>`).join('') +
+    [...Array(12)].map((_, i) => `<path d="M${24 + i * 15.6} 402 l0 14" ${line(4, '#c9b08c')}/>`).join('') + shine('M34 40 L34 180', 7, 0.5)),
+  prop_sauces: svg(300, 300, bottle(62, '#d93a30', '#ff8d7a') + bottle(238, '#f0b020', '#ffe08a') + at(0, 22, 1, bottle(150, '#fff4e0', '#ffffff'))),
+});
+
+// ---------- drinks: the cups stand where they are filled ----------
+const grate = (y, h) => ink(`<path d="M30 ${y} L510 ${y} L532 ${y + h - 26} Q534 ${y + h} 508 ${y + h} L32 ${y + h} Q6 ${y + h} 8 ${y + h - 26}Z" fill="#aeb9cb"/>`, 6) + [...Array(13)].map((_, i) => `<path d="M${62 + i * 34.6} ${y + 12} L${52 + i * 36.4} ${y + h - 34}" ${line(8, '#515c71')}/>`).join('');
+const tap = (x) => ink(`<rect x="${x - 34}" y="250" width="68" height="52" rx="14" fill="#c3ccdb"/><path d="M${x - 18} 300 L${x + 18} 300 L${x + 12} 350 L${x - 12} 350Z" fill="#8f9bb1"/><rect x="${x - 12}" y="196" width="24" height="62" rx="12" fill="#2f3644"/>`, 5);
+Object.assign(sprites, {
+  top_cola: svg(540, 690, soft(20, 40, 500, 640, 40) + `<defs>${fade('co', [[0, '#f0594b'], [1, '#b92a24']])}${fade('cb', [[0, '#3a1518'], [1, '#6a2a2a']])}</defs>` + round(38, 250, 464, 340, 10, `fill="url(#cb)" ${line(6)}`) +
+    round(16, 16, 508, 270, 46, `fill="url(#co)" ${line(7)}`) + round(38, 34, 464, 96, 34, 'fill="#ff9384" fill-opacity=".55"') + ink('<path d="M236 70 L304 70 L294 172 Q270 180 246 172Z" fill="#fff6e6"/>', 5) + '<path d="M239 104 L301 104 L297 140 L243 140Z" fill="#e2403a"/><path d="M272 70 L286 34 L306 30" fill="none" stroke="#fff6e6" stroke-width="9" stroke-linecap="round"/>' +
+    [90, 270, 450].map(tap).join('') + grate(560, 110) + shine('M60 38 L300 38', 9, 0.6)),
+  drip_tray: svg(540, 150, soft(16, 30, 508, 110, 24) + grate(14, 124)),
+});
+
+// An empty cup and what is poured into it. Same outline as the finished drink, which takes their place when the cup is full.
+const cupShape = (top, l, r, bl, br) => `M${l} ${top} L${r} ${top} L${br} 238 Q128 254 ${bl} 238Z`;
+const emptyCup = (top, ...x) => svg(256, 256, `<path d="${cupShape(top, ...x)}" fill="#eef7ff" fill-opacity=".28" ${line(6)}/><ellipse cx="128" cy="${top}" rx="${(x[1] - x[0]) / 2}" ry="13" fill="#fff" fill-opacity=".35" ${line(6)}/>` + shine(`M${x[0] + 22} ${top + 34} L${x[2] + 14} 214`, 9, 0.75));
+const liquid = (top, color, light, ...x) => svg(256, 256, `<path d="${cupShape(top, ...x)}" fill="${color}"/><path d="M${x[1] - 40} ${top} L${x[1] - 14} ${top} L${x[3] - 12} 240 L${x[3] - 30} 242Z" fill="${light}" fill-opacity=".5"/>`);
+Object.assign(sprites, { cup_cola: emptyCup(96, 68, 188, 92, 166), fill_cola: liquid(96, '#5a2412', '#a5562c', 68, 188, 92, 166),
+  cup_smoothie: emptyCup(80, 70, 186, 88, 170), fill_smoothie: liquid(80, '#f4827c', '#ffc2b4', 70, 186, 88, 170) });
+
+// ---------- the café behind the counter ----------
+// The counter hides everything below y = 687.
+const pane = (x) => round(x, 150, 400, 330, 22, `fill="url(#sky)" ${line(14, '#7a421d')}`) + `<g clip-path="inset(0)">` + `<ellipse cx="${x + 90}" cy="470" rx="80" ry="66" fill="#79b36a"/><ellipse cx="${x + 220}" cy="486" rx="100" ry="76" fill="#5f9d5c"/><ellipse cx="${x + 330}" cy="470" rx="62" ry="58" fill="#79b36a"/></g>` +
+  `<path d="M${x + 200} 152 L${x + 200} 478 M${x + 4} 290 L${x + 396} 290" ${line(12, '#8f4f24')}/>` + round(x - 24, 474, 448, 30, 8, `fill="#a8622f" ${line(5, '#6b3416')}`) + shine(`M${x + 40} 250 L${x + 100} 180`, 12, 0.6) + shine(`M${x + 244} 250 L${x + 290} 196`, 9, 0.5);
+const lampAt = (x) => `<path d="M${x} 0 L${x} 120" stroke="#3b1f1a" stroke-width="7"/><circle cx="${x}" cy="200" r="190" fill="url(#shine)"/><path d="M${x - 74} 190 Q${x - 66} 118 ${x} 114 Q${x + 66} 118 ${x + 74} 190Z" fill="#d8483c" ${line(6)}/><ellipse cx="${x}" cy="192" rx="60" ry="14" fill="#fff0b8"/>`;
+const chair = (x, side) => `<path d="M${x} 500 L${x} 690 M${x} 600 L${x + 70 * side} 600 L${x + 70 * side} 690" fill="none" ${line(18, '#6b3416')}/>` + round(x - 14 - (side < 0 ? 4 : 0), 490, 32, 100, 14, `fill="#d8483c" ${line(5, '#5a2a14')}`) + round(Math.min(x, x + 76 * side), 586, 76, 24, 10, `fill="#d8483c" ${line(5, '#5a2a14')}`);
+const table = (x) => chair(x - 190, 1) + chair(x + 190, -1) + `<path d="M${x} 560 L${x} 690" ${line(22, '#5a2a14')}/><ellipse cx="${x}" cy="556" rx="136" ry="30" fill="#8f4a20"/><ellipse cx="${x}" cy="546" rx="136" ry="30" fill="#d98f4e" ${line(5, '#5a2a14')}/>` +
+  `<path d="M${x - 16} 540 L${x - 12} 502 L${x + 12} 502 L${x + 16} 540Z" fill="#fff6e6" ${line(4)}/><path d="M${x} 502 Q${x - 26} 480 ${x - 8} 462 M${x} 502 Q${x + 28} 484 ${x + 16} 458" fill="none" ${line(7, '#5f9d5c')}/><circle cx="${x - 8}" cy="460" r="13" fill="#ffc62e"/><circle cx="${x + 16}" cy="454" r="13" fill="#ff8d7a"/>`;
+const picture = (name, x, y, size) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 256 256">${sprites[name].svg.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`;
+const menuBoard = round(930, 150, 540, 300, 20, `fill="#8f4a20" ${line(6)}`) + round(952, 172, 496, 256, 12, 'fill="#2d3b3a"') + ['dish_burger', 'dish_pizza', 'dish_hotdog'].map((n, i) => picture(n, 966 + i * 160, 186, 146) + `<path d="M${990 + i * 160} 356 h98 M${1004 + i * 160} 384 h70" ${line(9, i === 1 ? '#ffd98a' : '#e9f3ee')} stroke-opacity=".75"/>`).join('');
+sprites.background = svg(2400, 1350, `<defs>${fade('wall', [[0, '#f7d9a8'], [1, '#f2bf83']])}${fade('sky', [[0, '#9fdcf2'], [1, '#e6f7ef']])}${fade('panel', [[0, '#34898b'], [1, '#22676a']])}${fade('floor', [[0, '#e9c79a'], [1, '#c99660']])}` +
+  '<radialGradient id="shine"><stop offset="0" stop-color="#fff0b0" stop-opacity=".7"/><stop offset="1" stop-color="#fff0b0" stop-opacity="0"/></radialGradient><filter id="far" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g filter="url(#far)">' +
+  '<rect width="2400" height="1350" fill="url(#wall)"/>' +
+  [...Array(24)].map((_, i) => `<rect x="${i * 100}" width="50" height="500" fill="#fff" fill-opacity=".13"/>`).join('') + pane(60) + pane(490) + pane(1510) + pane(1940) + round(0, 500, 2400, 130, 0, 'fill="url(#panel)"') + [...Array(24)].map((_, i) => round(i * 100 + 10, 518, 80, 94, 8, 'fill="#fff" fill-opacity=".09"')).join('') +
+  round(0, 492, 2400, 16, 0, 'fill="#a8622f"') + round(0, 624, 2400, 800, 0, 'fill="url(#floor)"') + [...Array(26)].map((_, i) => `<path d="M${1200 + (i - 12.5) * 100} 624 L${1200 + (i - 12.5) * 190} 1000" stroke="#b07c48" stroke-width="5" stroke-opacity=".6"/>`).join('') + '<path d="M0 655 h2400" stroke="#b07c48" stroke-width="4" stroke-opacity=".6"/>' +
+  menuBoard + table(270) + table(830) + table(1570) + table(2130) + [270, 830, 1570, 2130].map(lampAt).join('') + '</g>' +
+  `<svg y="687" width="2400" height="462" viewBox="0 0 2400 480" preserveAspectRatio="none">${counterTop.svg}</svg>` + [...Array(8)].map((_, i) => `<svg x="${i * 300}" y="1149" width="300" height="400">${counterFront.svg}</svg>`).join(''));
+// The wooden beam along the ceiling, behind the bar at the top.
+sprites.beam = svg(300, 120, `<defs>${fade('bm', [[0, '#8f4a20'], [0.7, '#7a3b18'], [1, '#5a2a14']])}</defs><rect width="300" height="104" fill="url(#bm)"/>` + boards(0, 0, 300, 100, 2, '#3b1a0c') + `<rect y="98" width="300" height="10" fill="#f0b171"/><rect y="106" width="300" height="5" fill="${O}"/><rect y="111" width="300" height="9" fill="#2a0f08" fill-opacity=".3"/>`);
+
+for (const name of Object.keys(sprites)) if (name.startsWith('tray_') || name === 'panel_steel') delete sprites[name]; // the counter used to have a box for everything

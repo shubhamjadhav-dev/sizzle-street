@@ -17,7 +17,6 @@ add(256, 256, 'bun roll dish_cola dish_fries dish_hotdog dish_smoothie fries_bur
 add(256, 256, 'fruit_raw', { fill: 0.6 }); // has to fit into the jar of the blender; the smoothie in the jar stays a drawn one
 add(400, 300, 'blender fryer grill oven');
 add(280, 220, 'crate_bun crate_cola crate_fries crate_fruit crate_patty crate_roll crate_sausage crate_onion crate_shell crate_chicken crate_pizza', { bottom: true });
-add(300, 170, 'tray_burger tray_cola tray_fries tray_hotdog tray_smoothie', { bottom: true });
 add(200, 200, 'up_chair up_double up_fresh up_gold up_pan up_smart up_stove up_vip');
 add(256, 256, 'dish_onionrings dish_taco onion_raw onion_cooked onion_burnt chicken_raw chicken_cooked chicken_burnt pizza_raw pizza_cooked pizza_burnt shell');
 add(260, 220, 'diamonds_large diamonds_medium diamonds_small');
@@ -26,11 +25,15 @@ add(160, 160, 'star_on');
 const same = (from, to, w, h, extra = {}) => jobs.push({ kind: 'cut', from, to, w, h, ...extra });
 same('burger', 'dish_burger', 256, 256);
 same('pizza_cooked', 'dish_pizza', 256, 256);
-same('tray_burger', 'tray_taco', 300, 170, { bottom: true });
-same('tray_burger', 'tray_pizza', 300, 170, { bottom: true });
-same('tray_fries', 'tray_onionrings', 300, 170, { bottom: true });
-jobs.push({ kind: 'background', from: 'background', to: 'background', w: 2400, h: 1350 });
-jobs.push({ kind: 'awning', from: 'awning', to: 'awning', w: 85, h: 150 });
+same('blender', 'top_blender', 240, 460, { bottom: true }); // until there is one painted from above
+add(344, 552, 'top_grill top_fryer top_oven');
+add(240, 460, 'top_blender', { bottom: true });
+add(540, 690, 'top_cola', { bottom: true });
+add(300, 200, 'plate');
+add(300, 420, 'prop_board');
+add(220, 420, 'prop_towel');
+add(300, 300, 'prop_sauces');
+jobs.push({ kind: 'background', from: 'cafe', to: 'background', w: 2400, h: 1350 });
 jobs.push({ kind: 'sign', from: 'sign', to: 'sign', w: 900, h: 260 });
 const faces = ['happy', 'happy_blink', 'neutral', 'neutral_blink', 'angry', 'love'];
 jobs.push({ kind: 'people', from: 'customer_sheet', to: 'customer0', w: 420, h: 480, faces: ['happy', 'neutral', 'angry', 'love'], copies: { happy_blink: 'love', neutral_blink: 'neutral' } });
@@ -129,20 +132,6 @@ function draw(job, img) {
     const made = people.map((b) => place(b, scale, true));
     job.faces.forEach((face, i) => put(`${job.to}_${face}`, made[i]));
     for (const [face, like] of Object.entries(job.copies ?? {})) put(`${job.to}_${face}`, made[job.faces.indexOf(like)]);
-  } else if (job.kind === 'awning') {
-    // The painted awning gets wider towards the bottom. Every row is stretched to the same width, which makes the stripes upright;
-    // then one red and one white stripe from the middle, from a little above the pole down, repeat along the whole screen.
-    const b = box(0, W), flat = canvas(1400, b.h), o = flat.getContext('2d');
-    for (let y = 0; y < b.h; y++) {
-      let l = b.x, r = b.x + b.w - 1;
-      while (l < r && !solid(l, b.y + y)) l++;
-      while (r > l && !solid(r, b.y + y)) r--;
-      if (r - l > b.w / 3) o.drawImage(source, l, b.y + y, r - l + 1, 1, 0, y, 1400, 1);
-    }
-    const x = 657, width = 166, top = Math.round(b.h * 0.48), c = canvas(job.w, job.h), t = c.getContext('2d');
-    t.imageSmoothingQuality = 'high';
-    t.drawImage(flat, x, top, width, b.h - top, 0, 0, job.w, job.h);
-    put(job.to, c);
   } else if (job.kind === 'sign') {
     // The painted sign is too short for the name. Eight lamps from the middle are used twice, so nothing gets stretched.
     const b = box(0, W), unit = b.w / 900, pitch = 64.1, from = 161, to = from + 8 * pitch, blend = 20;

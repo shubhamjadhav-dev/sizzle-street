@@ -55,7 +55,7 @@ namespace SizzleStreet.Game
         private PrepareScreen _prepare = null!;
         private KitchenScreen _kitchen = null!;
         private ResultsScreen _results = null!;
-        private GameObject _awning = null!;
+        private GameObject _beam = null!;
         private GameObject _messageRoot = null!;
         private Text _message = null!;
 
@@ -120,12 +120,12 @@ namespace SizzleStreet.Game
             fitter.aspectRatio = 2400f / 1350f;
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
 
-            var awning = ui.Picture(transform, "awning", 0, -75, 0, 150);
-            awning.preserveAspect = false;
-            awning.type = Image.Type.Tiled;
-            awning.rectTransform.anchorMin = new Vector2(0, 1);
-            awning.rectTransform.anchorMax = new Vector2(1, 1);
-            _awning = awning.gameObject;
+            var beam = ui.Picture(transform, "beam", 0, -60, 0, 120);
+            beam.preserveAspect = false;
+            beam.type = Image.Type.Tiled;
+            beam.rectTransform.anchorMin = new Vector2(0, 1);
+            beam.rectTransform.anchorMax = new Vector2(1, 1);
+            _beam = beam.gameObject;
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
@@ -157,7 +157,7 @@ namespace SizzleStreet.Game
             _kitchen.SetVisible(inKitchen);
             _tutorialView.SetVisible(phase == Phase.Tutorial);
             _results.SetVisible(phase == Phase.Results);
-            _awning.SetActive(inKitchen);
+            _beam.SetActive(inKitchen);
             if (!inKitchen) _sounds.StopCooking();
             _messageTimer = 0;
             _messageRoot.SetActive(false);
@@ -434,17 +434,17 @@ namespace SizzleStreet.Game
 
         private static string NoRoomFor(string item) => item switch
         {
-            "fries" => "Both fries stands are full. Serve one first.",
-            "bun" => "Both burger trays already have a bun.",
-            "patty" => "Both burger trays already have a patty.",
-            "cola" => "Both cola places are full. Serve one first.",
-            "fruit" => "Both smoothie places are full. Serve one first.",
-            "roll" => "Both hot dog trays already have a roll.",
-            "onion" => "Both onion ring places are full. Serve one first.",
-            "shell" => "Both taco places already have a shell.",
-            "chicken" => "Both taco places already have chicken.",
-            "pizza" => "Both pizza places are full. Serve one first.",
-            _ => "Both hot dog trays already have a sausage.",
+            "fries" => "All three fries plates are full. Serve one first.",
+            "bun" => "All three burger plates already have a bun.",
+            "patty" => "All three burger plates already have a patty.",
+            "cola" => "All three cola cups are full. Serve one first.",
+            "fruit" => "All three smoothie glasses are full. Serve one first.",
+            "roll" => "All three hot dog plates already have a roll.",
+            "onion" => "All three onion ring plates are full. Serve one first.",
+            "shell" => "All three taco plates already have a shell.",
+            "chicken" => "All three taco plates already have chicken.",
+            "pizza" => "All three pizza plates are full. Serve one first.",
+            _ => "All three hot dog plates already have a sausage.",
         };
 
         private void TapStation(int index)
@@ -533,10 +533,10 @@ namespace SizzleStreet.Game
             "hotdog" => "A hot dog needs a sausage and a roll.",
             "cola" => "Tap the cola machine to pour one.",
             "smoothie" => "Tap the fruit to blend a smoothie.",
-            "onionrings" => "Fry an onion to fill this place.",
+            "onionrings" => "Fry an onion to fill this plate.",
             "taco" => "A taco needs chicken and a shell.",
             "pizza" => "Tap the pizza box to bake one.",
-            _ => "Fry a potato to fill this stand.",
+            _ => "Fry a potato to fill this plate.",
         };
 
         // Without ADS_AND_SHOP (D-015) these two are null, and the buttons for diamonds, elite upgrades and ads are not shown.

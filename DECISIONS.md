@@ -409,3 +409,18 @@ The project owner wanted the look of a finished commercial game. The pictures dr
 - **The sources are not in git** (about 200 MB). The finished pictures are. The owner keeps a backup of the sources.
 - **Still drawn:** onion rings, taco, pizza, their ingredients and the oven, plus buttons, panels and small symbols.
 - **Before the store release:** check Google's current terms for using Gemini pictures in a paid game, and answer store questions about AI-made content truthfully.
+
+## D-022 — One deep counter seen from above
+
+The kitchen looked like a row of separate boxes with small food, many labels and much empty space. The project owner asked for a layout that looks like a real kitchen, in an indoor burger and pizza café instead of on a street.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. One counter seen from above: machines built in, all dishes on one mat with matching plates, ingredients in drawers in front** | Food is the biggest and brightest thing; room for three plates per dish; new dishes fit in as a new column | Machines need new pictures from above; no names under the ingredients |
+| B. Keep the boxes, only make them prettier | Little work | Still reads as a menu, not as a kitchen |
+| C. A kitchen that scrolls sideways | Any number of big machines | Food burns out of sight, which is unfair (Constitution Art. 1) |
+
+**Chosen: A.** Each dish gets three places instead of two (this changes D-014), which makes the game a little easier because more can be cooked ahead.
+Drinks are different: their cups stand at the cola machine and the blender, and are filled there, so the mat is only for food.
+Columns and drawers share the width of the screen, so the same code fits phones and tablets.
+All parts are our own drawings and our own arrangement; no other game's pictures were used.

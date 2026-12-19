@@ -10,7 +10,8 @@ namespace SizzleStreet.Game
     /// <summary>A grill, fryer, oven or blender: shows the food changing from raw to cooked to burnt.</summary>
     internal sealed class StationView
     {
-        private const float BarWidth = 220;
+        public const float Height = 345;
+        private const float FrontY = -144; // the front side, below the food
 
         private readonly Ui _ui;
         private readonly Image _food, _steam, _smoke, _bar, _glow, _warn;
@@ -18,6 +19,7 @@ namespace SizzleStreet.Game
         private readonly GameObject _barRoot;
         private readonly Text _status;
         private readonly bool _hot;
+        private readonly float _foodY, _barWidth;
         private float _time, _hold, _pop;
         private StationState _last;
 
@@ -25,22 +27,30 @@ namespace SizzleStreet.Game
         {
             _ui = ui;
             _hot = sprite != "blender";
-            var foodY = sprite == "fryer" ? 38 : sprite == "grill" ? 52 : sprite == "oven" ? 12 : 40;
-            var foodSize = sprite == "blender" ? 125 : sprite == "oven" ? 140 : 132; // fits on the grate and inside the oil, the oven and the jar
-            var root = ui.Picture(parent, sprite, x, 0, 336, 252);
+            var blender = sprite == "blender"; // stands at the back, with the glasses in front of it
+            var frontY = blender ? -100 : FrontY;
+            _barWidth = blender ? 110 : 150;
+            _foodY = blender ? 20 : 27;
+            var foodSize = blender ? 82 : sprite == "oven" ? 160 : 152; // fits on the grate and inside the oil, the oven and the jar
+            var root = ui.Picture(parent, "top_" + sprite, x, blender ? 76 : 0, WidthOf(sprite), blender ? 288 : Height);
+            root.name = sprite;
+            if (!blender) Lean.Add(root, x);
+            var lean = blender ? 0 : Lean.At(x, FrontY) - x; // the front side is further out than the food
             ui.MakeButton(root, onTap);
-            _glow = ui.Picture(root.transform, "glow", 0, foodY, 260, 260);
-            _warn = ui.Picture(root.transform, "warn", 0, foodY, 280, 280);
-            _food = ui.Picture(root.transform, "patty_raw", 0, foodY, foodSize, foodSize);
-            _steam = ui.Picture(root.transform, "steam", 0, foodY + 60, 110, 110);
-            _smoke = ui.Picture(root.transform, "smoke", 0, foodY + 60, 170, 136);
-            _sparks = new[] { -60f, 10f, 70f }.Select(x => ui.Picture(root.transform, "spark", x, foodY, 26, 26)).ToArray();
-            var back = ui.Pill(root.transform, "BarBack", 0, -112, BarWidth + 10, 30, Ui.Ink);
+            _glow = ui.Picture(root.transform, "glow", 0, _foodY, 250, 250);
+            _warn = ui.Picture(root.transform, "warn", 0, _foodY, 270, 270);
+            _food = ui.Picture(root.transform, "patty_raw", 0, _foodY, foodSize, foodSize);
+            _steam = ui.Picture(root.transform, "steam", 0, _foodY + 70, 110, 110);
+            _smoke = ui.Picture(root.transform, "smoke", 0, _foodY + 70, 170, 136);
+            _sparks = new[] { -60f, 10f, 70f }.Select(x => ui.Picture(root.transform, "spark", x, _foodY, 26, 26)).ToArray();
+            var back = ui.Pill(root.transform, "BarBack", lean, frontY, _barWidth + 10, 30, Ui.Ink);
             _barRoot = back.gameObject;
-            _bar = ui.Pill(back.transform, "Bar", -BarWidth / 2, 0, BarWidth, 20, new Color(1f, 0.62f, 0.18f));
+            _bar = ui.Pill(back.transform, "Bar", -_barWidth / 2, 0, _barWidth, 20, new Color(1f, 0.62f, 0.18f));
             _bar.rectTransform.pivot = new Vector2(0, 0.5f);
-            _status = ui.Label(root.transform, "", 0, -108, 340, 60, 42, Color.white, outlined: true);
+            _status = ui.Label(root.transform, "", lean, frontY, (blender ? 220 : WidthOf(sprite)) - 10, 66, 42, Color.white, outlined: true);
         }
+
+        public static float WidthOf(string sprite) => sprite == "blender" ? 150 : sprite == "oven" ? 230 : 215;
 
         /// <summary>Where the food sits, for things flying to or from it.</summary>
         public Transform Food => _food.transform;
@@ -82,7 +92,7 @@ namespace SizzleStreet.Game
                 var life = (_time * 1.6f + i * 0.33f) % 1f;
                 var on = _hot && state == StationState.Cooking && _hold <= 0;
                 _sparks[i].gameObject.SetActive(on);
-                _sparks[i].rectTransform.anchoredPosition = new Vector2(_sparks[i].rectTransform.anchoredPosition.x, 20 + 110 * life);
+                _sparks[i].rectTransform.anchoredPosition = new Vector2(_sparks[i].rectTransform.anchoredPosition.x, _foodY - 40 + 120 * life);
                 _sparks[i].color = new Color(1, 1, 1, 1 - life);
             }
 
@@ -91,9 +101,9 @@ namespace SizzleStreet.Game
             _smoke.gameObject.SetActive(state == StationState.Burnt);
 
             _barRoot.SetActive(state == StationState.Cooking);
-            _bar.rectTransform.sizeDelta = new Vector2(BarWidth * (float)station.Progress, 20);
+            _bar.rectTransform.sizeDelta = new Vector2(_barWidth * (float)station.Progress, 20);
 
-            _status.text = hurry ? "HURRY!" : state == StationState.Ready ? "READY!" : state == StationState.Burnt ? "BURNT! Tap to bin" : "";
+            _status.text = hurry ? "HURRY!" : state == StationState.Ready ? "READY!" : state == StationState.Burnt ? "BURNT!\nTap to bin" : "";
             _status.color = hurry ? new Color(1f, 0.55f, 0.35f) : state == StationState.Ready ? new Color(0.72f, 1f, 0.55f) : new Color(1f, 0.6f, 0.5f);
         }
     }

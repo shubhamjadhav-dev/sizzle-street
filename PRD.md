@@ -10,7 +10,7 @@ Many cooking games in this genre lean on aggressive ads, energy timers and pay-t
 so players churn when they hit a paywall instead of a skill wall.
 
 **Our bet:** a fair cooking game where all food and kitchen upgrades can be earned by playing,
-progression comes from coins and experience earned in the kitchen, and failure is always explained (burnt food, full trays, impatient customer).
+progression comes from coins and experience earned in the kitchen, and failure is always explained (burnt food, full plates, impatient customer).
 
 ## 2. Users
 
