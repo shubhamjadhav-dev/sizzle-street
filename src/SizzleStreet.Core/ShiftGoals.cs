@@ -25,15 +25,19 @@ namespace SizzleStreet.Core
             var random = new Random(seed);
             return Array.AsReadOnly(new[]
             {
-                new ShiftGoal(GoalKind.EarnCoins, Target(FirstCoins, CoinsPerLevel, MostCoins)),
+                new ShiftGoal(GoalKind.EarnCoins, CoinsAt(chefLevel)),
                 random.Next(2) == 0
-                    ? new ShiftGoal(GoalKind.ServeDishes, Target(FirstDishes, 1, MostDishes))
-                    : new ShiftGoal(GoalKind.ReachCombo, Target(FirstCombo, 1, MostCombo)),
+                    ? new ShiftGoal(GoalKind.ServeDishes, DishesAt(chefLevel))
+                    : new ShiftGoal(GoalKind.ReachCombo, Target(chefLevel, FirstCombo, 1, MostCombo)),
                 new ShiftGoal(random.Next(2) == 0 ? GoalKind.BurnNothing : GoalKind.LoseNobody),
             });
-
-            int Target(int first, int perLevel, int most) => (int)Math.Min(most, first + (long)perLevel * chefLevel);
         }
+
+        internal static int CoinsAt(int chefLevel) => Target(chefLevel, FirstCoins, CoinsPerLevel, MostCoins);
+
+        internal static int DishesAt(int chefLevel) => Target(chefLevel, FirstDishes, 1, MostDishes);
+
+        private static int Target(int chefLevel, int first, int perLevel, int most) => (int)Math.Min(most, first + (long)perLevel * chefLevel);
 
         public static int CountStars(IEnumerable<ShiftGoal> goals, Shift shift, Kitchen kitchen)
         {

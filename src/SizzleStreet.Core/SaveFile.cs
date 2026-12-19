@@ -17,6 +17,7 @@ namespace SizzleStreet.Core
         private const int XpPerOldLevel = 100; // version 1 had numbered levels instead of experience
         private const string UpgradePrefix = "upgrade.";
         private const string DishOffPrefix = "off.";
+        private const string TaskPrefix = "daytask.";
         private const string PurchasePrefix = "paid.";
         private const string ChecksumPrefix = "checksum=";
 
@@ -30,6 +31,12 @@ namespace SizzleStreet.Core
             AppendLine(body, "diamonds", progress.Wallet.Diamonds);
             AppendLine(body, "tutorial", progress.TutorialSeen ? 1 : 0);
             AppendLine(body, "freediamonds", progress.FreeDiamondsAvailable ? 1 : 0);
+            var daily = progress.Daily;
+            AppendLine(body, "day", daily.Today);
+            AppendLine(body, "daylevel", daily.TaskLevel);
+            for (var i = 0; i < daily.Tasks.Count; i++) AppendLine(body, TaskPrefix + i.ToString(CultureInfo.InvariantCulture), daily.DoneOf(i));
+            AppendLine(body, "bonusday", daily.BonusDay);
+            AppendLine(body, "bonusstep", daily.BonusStep);
             foreach (var id in progress.DishesOff) AppendLine(body, DishOffPrefix + id, 1);
             foreach (var id in progress.Shop.Ids) AppendLine(body, UpgradePrefix + id, progress.Shop.GetLevel(id));
             for (var i = 0; i < progress.DeliveredPurchases.Count; i++) AppendLine(body, PurchasePrefix + progress.DeliveredPurchases[i], i);
@@ -97,7 +104,16 @@ namespace SizzleStreet.Core
             var dishesOff = values.Keys.Where(k => k.StartsWith(DishOffPrefix, StringComparison.Ordinal)).Select(k => k.Substring(DishOffPrefix.Length));
             var purchases = values.Where(v => v.Key.StartsWith(PurchasePrefix, StringComparison.Ordinal))
                 .OrderBy(v => v.Value).Select(v => v.Key.Substring(PurchasePrefix.Length));
-            return new PlayerProgress(xp, coins, upgrades, tutorialSeen, purchases, freeDiamonds, dishesOff, diamonds);
+            return new PlayerProgress(xp, coins, upgrades, tutorialSeen, purchases, freeDiamonds, dishesOff, diamonds, ReadDaily(values));
+        }
+
+        /// <summary>Saves from before the daily rewards have none of these values.</summary>
+        private static Daily ReadDaily(IReadOnlyDictionary<string, int> values)
+        {
+            return new Daily(Get("day"), Math.Max(1, Get("daylevel")), Get("bonusday"), Get("bonusstep"),
+                Enumerable.Range(0, DailyTasks.PerDay).Select(i => Get(TaskPrefix + i.ToString(CultureInfo.InvariantCulture))).ToList());
+
+            int Get(string key) => values.TryGetValue(key, out var value) ? value : 0;
         }
 
         private static bool TryReadXp(IReadOnlyDictionary<string, int> values, int version, out int xp)
