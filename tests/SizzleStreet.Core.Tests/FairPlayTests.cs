@@ -14,9 +14,9 @@ namespace SizzleStreet.Core.Tests
 
         private static Shift Play(PlayerProgress progress, int seed, out Kitchen kitchen, double secondsPerTap = 1.2, params Booster[] boosters)
         {
-            var shift = new Shift(Boosters.SecondsWith(boosters), extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent, tipMultiplier: progress.Shop.TipMultiplier);
-            kitchen = new Kitchen(progress.Menu, progress.Shop);
-            var arrivals = new CustomerArrivals(progress.Menu, seed, progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(progress.ChefLevel));
+            var shift = progress.NewShift(boosters);
+            kitchen = progress.NewKitchen(boosters);
+            var arrivals = progress.NewArrivals(seed);
             while (!shift.IsOver)
             {
                 shift.Tick(secondsPerTap);
@@ -47,17 +47,20 @@ namespace SizzleStreet.Core.Tests
         {
             while (true)
             {
-                var next = progress.Shop.IdsFor(Currency.Coins).Where(id => progress.Shop.GetNextCost(id) != null).OrderBy(id => progress.Shop.GetNextCost(id)).FirstOrDefault();
-                if (next is null || !progress.Shop.Purchase(next, progress.Wallet).Success) return;
+                var next = progress.Shop.IdsFor(Currency.Coins).Where(id => progress.Shop.GetNextCost(id) != null && progress.UnlockLevelOf(id) <= progress.ChefLevel)
+                    .OrderBy(id => progress.Shop.GetNextCost(id)).FirstOrDefault();
+                if (next is null || !progress.BuyUpgrade(next).Success) return;
             }
         }
 
-        private static PlayerProgress AfterShifts(int count, int seed)
+        private static bool HasAllCoinUpgrades(PlayerProgress progress) => progress.Shop.IdsFor(Currency.Coins).All(id => progress.Shop.GetNextCost(id) is null);
+
+        private static PlayerProgress AfterShifts(int count, int seed, double secondsPerTap = 1.2)
         {
             var progress = new PlayerProgress();
             for (var i = 0; i < count; i++)
             {
-                progress.FinishShift(Play(progress, seed * 1000 + i));
+                progress.FinishShift(Play(progress, seed * 1000 + i, secondsPerTap));
                 BuyUpgrades(progress);
             }
             return progress;
@@ -75,19 +78,36 @@ namespace SizzleStreet.Core.Tests
         }
 
         [Test]
-        public void AllFood_IsUnlockedByPlayingTwentyShifts()
+        public void AllFood_IsUnlockedByPlayingSeventyShifts()
         {
             for (var seed = 1; seed <= 10; seed++)
-                Assert.That(AfterShifts(20, seed).NextUnlock, Is.Null, "seed " + seed);
+                Assert.That(AfterShifts(70, seed).NextUnlock, Is.Null, "seed " + seed);
         }
 
         [Test]
-        public void AllCoinUpgrades_CanBeEarnedByPlayingSixtyShifts()
+        public void AllCoinUpgrades_CanBeEarnedByPlayingOnly()
         {
-            for (var seed = 1; seed <= 5; seed++)
+            for (var seed = 1; seed <= 3; seed++) Assert.That(HasAllCoinUpgrades(AfterShifts(200, seed)), Is.True, "seed " + seed);
+        }
+
+        [Test]
+        public void AllCoinUpgrades_FastPlayer_LastForAtLeastAHundredShifts() // two and a half hours of cooking; it used to be half an hour
+        {
+            for (var seed = 1; seed <= 3; seed++) Assert.That(HasAllCoinUpgrades(AfterShifts(100, seed, 0.6)), Is.False, "seed " + seed);
+        }
+
+        [Test]
+        public void Upgrades_SomethingNewIsNeverFarAway() // Constitution Art. 1: progress without paying must not turn into waiting
+        {
+            var progress = new PlayerProgress();
+            var without = 0;
+            for (var i = 0; i < 100; i++)
             {
-                var shop = AfterShifts(60, seed).Shop;
-                Assert.That(shop.IdsFor(Currency.Coins).All(id => shop.GetNextCost(id) is null), Is.True, "seed " + seed);
+                var before = progress.Shop.Ids.Sum(progress.Shop.GetLevel);
+                progress.FinishShift(Play(progress, 7000 + i));
+                BuyUpgrades(progress);
+                without = progress.Shop.Ids.Sum(progress.Shop.GetLevel) == before ? without + 1 : 0;
+                Assert.That(without, Is.LessThan(6), "shift " + i);
             }
         }
 

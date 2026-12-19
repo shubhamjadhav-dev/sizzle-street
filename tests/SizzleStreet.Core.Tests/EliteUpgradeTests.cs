@@ -54,7 +54,8 @@ namespace SizzleStreet.Core.Tests
         public void IdsFor_SplitsTheShopByCurrency()
         {
             var shop = UpgradeShop.CreateDefault();
-            Assert.That(shop.IdsFor(Currency.Coins), Is.EqualTo(new[] { UpgradeIds.FasterStove, UpgradeIds.ComfyChairs, UpgradeIds.SturdyPans, UpgradeIds.FreshIngredients }));
+            Assert.That(shop.IdsFor(Currency.Coins).Take(4), Is.EqualTo(new[] { UpgradeIds.FasterStove, UpgradeIds.ComfyChairs, UpgradeIds.SturdyPans, UpgradeIds.FreshIngredients }));
+            Assert.That(shop.IdsFor(Currency.Coins).Count(), Is.EqualTo(4 + KitchenRules.Dishes.Count + KitchenRules.Machines.Count));
             Assert.That(shop.IdsFor(Currency.Diamonds), Is.EqualTo(new[] { UpgradeIds.SmartStove, UpgradeIds.DoubleStove, UpgradeIds.VipLounge, UpgradeIds.GoldenPlates }));
         }
 
