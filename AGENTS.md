@@ -17,6 +17,7 @@ Read `CONSTITUTION.md` first, then `RULES.md`. This file says *how to work*; tho
 | `.github/workflows/tests.yml` | CI: runs the tests on every pull request |
 | `PRD.md` | Problem, users, features, use cases |
 | `DECISIONS.md` | Options considered and choices made |
+| `research/cooking-madness/` | Case study and master plan. **Before planning new features, read `game-plan/GAME_PLAN.md`**; update its progress table with the work |
 
 ## Commands
 
