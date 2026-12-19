@@ -10,11 +10,11 @@ namespace SizzleStreet.Core.Tests
     public class FairPlayTests
     {
         /// <summary>Plays a shift like an unhurried person: one tap every 1.2 seconds.</summary>
-        internal static Shift Play(PlayerProgress progress, int seed, double secondsPerTap = 1.2) => Play(progress, seed, out _, secondsPerTap);
+        internal static Shift Play(PlayerProgress progress, int seed, double secondsPerTap = 1.2, params Booster[] boosters) => Play(progress, seed, out _, secondsPerTap, boosters);
 
-        private static Shift Play(PlayerProgress progress, int seed, out Kitchen kitchen, double secondsPerTap = 1.2)
+        private static Shift Play(PlayerProgress progress, int seed, out Kitchen kitchen, double secondsPerTap = 1.2, params Booster[] boosters)
         {
-            var shift = new Shift(extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent, tipMultiplier: progress.Shop.TipMultiplier);
+            var shift = new Shift(Boosters.SecondsWith(boosters), extraPerDish: progress.Shop.ExtraPerDish, extraPercent: progress.Shop.ExtraPercent, tipMultiplier: progress.Shop.TipMultiplier);
             kitchen = new Kitchen(progress.Menu, progress.Shop);
             var arrivals = new CustomerArrivals(progress.Menu, seed, progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(progress.ChefLevel));
             while (!shift.IsOver)
