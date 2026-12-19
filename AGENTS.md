@@ -12,7 +12,7 @@ Read `CONSTITUTION.md` first, then `RULES.md`. This file says *how to work*; tho
 | `src/package.json` | Makes `src/` a local Unity package |
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the core (net8.0) |
 | `unity/` | Unity project. Commit `.meta` files; never commit `Library/`, `Temp/`, `Logs/` |
-| `art/` | Artwork source. Edit `sprites.mjs`, then run `node art/build.mjs`; never edit the PNGs in `unity/Assets/Resources/Art/` by hand |
+| `art/` | Artwork source. Drawn pictures: edit `sprites.mjs`. Painted pictures: put the source in `art/incoming/` (not in git) and run `node art/import.mjs`; never edit `art/painted/` by hand. Then run `node art/build.mjs`; never edit the PNGs in `unity/Assets/Resources/Art/` by hand |
 | `audio/` | Sound source. Edit `sounds.mjs`, then run `node audio/build.mjs`; never edit the WAVs in `unity/Assets/Resources/Sounds/` by hand |
 | `.github/workflows/tests.yml` | CI: runs the tests on every pull request |
 | `PRD.md` | Problem, users, features, use cases |

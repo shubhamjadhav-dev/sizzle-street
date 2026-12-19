@@ -60,7 +60,7 @@ New to Unity? [`docs/UNITY_GUIDE.md`](docs/UNITY_GUIDE.md) explains everything s
 | `src/package.json` | Makes `src/` a local Unity package ("Install package from disk") |
 | `src/SizzleStreet.Core/` | Engine-free game rules (netstandard2.1, C# 9 — works in Unity 2021.3+) |
 | `unity/Assets/Scripts/` | The screens you see: start, menu, kitchen, results and diamond shop |
-| `art/` | Artwork source; `node art/build.mjs` turns it into the PNGs the game uses |
+| `art/` | Artwork source; `node art/import.mjs` cleans new painted pictures, `node art/build.mjs` writes the PNGs the game uses |
 | `audio/` | Sound source; `node audio/build.mjs` turns it into the WAVs the game uses |
 | `tests/SizzleStreet.Core.Tests/` | NUnit tests for the rules (335 tests, written first) |
 | `docs/UNITY_GUIDE.md` | Step-by-step Unity guide for beginners |

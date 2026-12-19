@@ -387,3 +387,25 @@ Asked for by the project owner. Until now nothing in the game was a reason to co
   own game, and a stricter rule would lock out people whose phone once had a wrong date. Look at this again if scores are ever compared online.
 - **The core never reads the date** (Constitution Art. 5): the game passes a day number to `Daily.BeginDay`.
 - **The screen opens by itself once a day**, after the tutorial and never before the first shift.
+
+---
+
+## D-021 — Painted pictures made with Google Gemini
+
+The project owner wanted the look of a finished commercial game. The pictures drawn by code (`art/sprites.mjs`) were clean but flat.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Painted pictures made by the owner with Gemini, cleaned by a script** | Rich look, free, one style for everything | AI-made art may have weak copyright protection; stores and players may ask about it |
+| B. Hire an artist | Clear ownership, best control | Costs money before the game earns any |
+| C. Buy a finished art pack | Fast, clear licence | Other games look the same; must match our foods |
+| D. Keep the drawn pictures | No work | Does not look like a finished game |
+
+**Chosen: A.** The owner's prompts describe our own foods and people and do not name or show other games.
+
+- **How it works:** source pictures on a magenta background go to `art/incoming/`. `node art/import.mjs` cuts them out, splits the customer
+  sheets into faces and writes game-sized pictures to `art/painted/`. `node art/build.mjs` then uses a painted picture instead of the drawn one
+  with the same name. Anything without a painted picture keeps its drawn one, so the game always works.
+- **The sources are not in git** (about 200 MB). The finished pictures are. The owner keeps a backup of the sources.
+- **Still drawn:** onion rings, taco, pizza, their ingredients and the oven, plus buttons, panels and small symbols.
+- **Before the store release:** check Google's current terms for using Gemini pictures in a paid game, and answer store questions about AI-made content truthfully.
