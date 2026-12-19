@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace SizzleStreet.Core
 {
-    /// <summary>One shift in the kitchen: the time left, customers, serving, combo and what was earned. There is no goal to miss.</summary>
+    /// <summary>One shift in the kitchen: the time left, customers, serving, combo and what was earned. Nothing can be lost; see ShiftGoals for the optional goals.</summary>
     public sealed class Shift
     {
         public const double DefaultSeconds = 90;
@@ -36,6 +36,9 @@ namespace SizzleStreet.Core
         public int EarnedXp { get; private set; }
         public int DishesServed { get; private set; }
         public int Combo { get; private set; }
+
+        /// <summary>The longest combo of this shift.</summary>
+        public int BestCombo { get; private set; }
         public int LostCustomers { get; private set; }
         public IReadOnlyList<Customer> Customers => _customers;
 
@@ -109,6 +112,7 @@ namespace SizzleStreet.Core
             EarnedXp += tray.Dish.Price;
             DishesServed++;
             Combo++;
+            BestCombo = Math.Max(BestCombo, Combo);
             return coins;
         }
     }

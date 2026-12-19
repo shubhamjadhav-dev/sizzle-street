@@ -57,6 +57,9 @@ namespace SizzleStreet.Core
         /// <summary>The next dish the player will unlock, or null when they have everything.</summary>
         public Recipe? NextUnlock => KitchenRules.Dishes.FirstOrDefault(d => !IsUnlocked(d));
 
+        /// <summary>The goals of the next shift. They stay the same until a shift gives experience, so reopening the game does not change them.</summary>
+        public IReadOnlyList<ShiftGoal> NextGoals => ShiftGoals.Choose(ChefLevel, Xp);
+
         /// <summary>Dishes the player took off the menu.</summary>
         public IEnumerable<string> DishesOff => _dishesOff.OrderBy(id => id, StringComparer.Ordinal);
 
@@ -95,15 +98,18 @@ namespace SizzleStreet.Core
         }
 
         /// <summary>Adds the coins, experience and new-level diamonds of a finished shift. Returns the dishes it unlocked.</summary>
-        public IReadOnlyList<Recipe> FinishShift(Shift shift)
+        /// <param name="stars">Goals reached, from ShiftGoals.CountStars. Each pays a few coins.</param>
+        public IReadOnlyList<Recipe> FinishShift(Shift shift, int stars = 0)
         {
             if (shift is null) throw new ArgumentNullException(nameof(shift));
+            if (stars < 0 || stars > ShiftGoals.PerShift) throw new ArgumentOutOfRangeException(nameof(stars));
             if (!shift.IsOver) throw new InvalidOperationException("The shift is not finished yet.");
             if (ReferenceEquals(shift, _lastFinished)) throw new InvalidOperationException("This shift was already paid out.");
             _lastFinished = shift;
             var locked = KitchenRules.Dishes.Where(d => !IsUnlocked(d)).ToList();
             var levelBefore = ChefLevel;
             Wallet.Add(shift.EarnedCoins);
+            Wallet.Add(stars * ShiftGoals.StarCoins);
             Xp = (int)Math.Min(int.MaxValue, (long)Xp + shift.EarnedXp);
             LevelDiamonds = (ChefLevel - levelBefore) * DiamondsPerChefLevel;
             Wallet.AddDiamonds(LevelDiamonds);

@@ -34,13 +34,18 @@ namespace SizzleStreet.Core
         public IReadOnlyList<CookingStation> Stations { get; }
         public ServingCounter Counter { get; }
 
+        /// <summary>How many pieces of food burnt so far, thrown away or not.</summary>
+        public int BurntFood { get; private set; }
+
         /// <summary>Lets the food cook. Returns how many pieces the Smart Stove moved to their places.</summary>
         public int Tick(double deltaSeconds)
         {
             var moved = 0;
             for (var i = 0; i < Stations.Count; i++)
             {
+                var wasBurnt = Stations[i].State == StationState.Burnt;
                 Stations[i].Tick(deltaSeconds);
+                if (!wasBurnt && Stations[i].State == StationState.Burnt) BurntFood++;
                 if (_movesFoodByItself && Stations[i].State == StationState.Ready && Collect(i).Success) moved++;
             }
             return moved;
