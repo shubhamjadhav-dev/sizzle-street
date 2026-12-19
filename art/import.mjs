@@ -14,8 +14,10 @@ const incoming = process.argv[2] ?? join(here, 'incoming'), painted = process.ar
 const jobs = [];
 const add = (w, h, names, extra = {}) => names.split(' ').forEach((name) => jobs.push({ kind: 'cut', from: name, to: name, w, h, ...extra }));
 add(256, 256, 'bun roll dish_cola dish_fries dish_hotdog dish_smoothie fries_burnt fries_cooked fries_raw patty_burnt patty_cooked patty_raw sausage_burnt sausage_cooked sausage_raw');
-add(256, 256, 'fruit_raw', { fill: 0.6 }); // has to fit into the jar of the blender; the smoothie in the jar stays a drawn one
-add(400, 300, 'blender fryer grill oven');
+add(256, 256, 'fruit_raw', { fill: 0.6 }); // has to fit into the jar of the blender
+add(256, 256, 'fruit_cooked');
+add(400, 300, 'blender fryer grill');
+add(300, 380, 'oven');
 add(360, 236, 'crate_bun crate_fries crate_fruit crate_patty crate_roll crate_sausage crate_onion crate_shell crate_chicken crate_pizza', { stretch: true, shadow: 10 });
 add(200, 200, 'up_chair up_double up_fresh up_gold up_pan up_smart up_stove up_vip');
 add(256, 256, 'dish_onionrings dish_taco onion_raw onion_cooked onion_burnt chicken_raw chicken_cooked chicken_burnt pizza_raw pizza_cooked pizza_burnt shell');
@@ -26,6 +28,7 @@ const same = (from, to, w, h, extra = {}) => jobs.push({ kind: 'cut', from, to, 
 same('burger', 'dish_burger', 256, 256);
 same('pizza_cooked', 'dish_pizza', 256, 256);
 add(376, 552, 'top_grill top_fryer top_oven', { stretch: true, shadow: 14 });
+add(480, 170, 'drip_tray', { stretch: true, shadow: 8 });
 add(380, 524, 'top_blender', { bottom: true, shadow: 14 });
 add(400, 552, 'top_cola', { stretch: true, shadow: 14, level: { slope: 0.16, left: 515 } }); // painted turned to the side
 jobs.push({ kind: 'counter', from: 'counter', to: 'counter', w: 2048 });

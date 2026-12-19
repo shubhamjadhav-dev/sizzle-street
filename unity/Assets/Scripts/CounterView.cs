@@ -96,9 +96,9 @@ namespace SizzleStreet.Game
             {
                 var index = stations.IndexOf(id);
                 var machineWidth = WidthOf(id);
-                if (id == "blender") _ui.Picture(_panels, "drip_tray", left + machineWidth / 2, -134, machineWidth - 10, 74);
+                if (id == "blender") _ui.Picture(_panels, "drip_tray", left + machineWidth / 2, -136, machineWidth, 86);
                 stationViews[index] = new StationView(_ui, _panels, KindOf(id), left + machineWidth / 2, () => _onStation(index));
-                if (id == "blender") Cups("smoothie", left + machineWidth / 2, machineWidth / 3, -118, 96, 130, 0.5f, new Color(1f, 0.55f, 0.5f));
+                if (id == "blender") Cups("smoothie", left + machineWidth / 2, machineWidth / 3, -105, 96, 118, 0.5f, new Color(1f, 0.55f, 0.5f));
                 left += machineWidth + (id == "grill-1" ? 0 : Gap); // the two halves of the grill touch
             }
 
