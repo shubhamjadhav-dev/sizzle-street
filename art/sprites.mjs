@@ -274,3 +274,36 @@ Object.assign(sprites, {
     `<g stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none">${[0, 60, 120].map((r) => `<path transform="rotate(${r} 100 130)" d="M100 90 L100 170 M88 98 L100 108 L112 98 M88 162 L100 152 L112 162"/>`).join('')}</g>`),
   boost_cookies: svg(200, 200, shadow(100, 176, 84, 10) + ink('<ellipse cx="100" cy="142" rx="90" ry="34" fill="#f4f1ea"/>') + '<ellipse cx="100" cy="138" rx="62" ry="20" fill="#dcd5c8"/>' + cookie(66, 116, 0.95) + cookie(134, 116, 0.95) + cookie(100, 76, 1)),
 });
+
+// ---------- onion rings, taco and pizza ----------
+const RING = { raw: ['#f4ecf8', '#c9a6d6'], cooked: ['#eda23a', '#c97a1e'], burnt: ['#3a3029', '#1f1a17'] };
+const ring = (x, y, k, s = 1) => at(x, y, s, `<ellipse cx="0" cy="0" rx="44" ry="30" fill="none" stroke="${O}" stroke-width="30"/><ellipse cx="0" cy="0" rx="44" ry="30" fill="none" stroke="${RING[k][0]}" stroke-width="17"/><ellipse cx="0" cy="2" rx="44" ry="30" fill="none" stroke="${RING[k][1]}" stroke-width="4" stroke-dasharray="${k === 'raw' ? 'none' : '5 13'}"/>`);
+const rings = (k) => ring(-42, 34, k) + ring(44, 34, k) + ring(0, -18, k, 1.05);
+const onion = (x, y, s, r = 0) => at(x, y, s, ink('<path d="M0 -58 Q10 -36 34 -24 Q64 -4 50 28 Q36 50 0 50 Q-36 50 -50 28 Q-64 -4 -34 -24 Q-10 -36 0 -58Z" fill="#b86bb0"/>', 7) + '<path d="M-6 -34 Q-38 2 -14 44 M8 -34 Q38 2 14 44" fill="none" stroke="#8e4488" stroke-width="5"/>' + shine('M-36 4 Q-34 -10 -22 -16', 7), r);
+const shellBack = ink('<path d="M-100 52 Q-96 -66 14 -66 Q96 -60 104 30 L96 52Z" fill="#e0a233"/>');
+const shellFront = ink('<path d="M-106 60 Q-104 -38 0 -38 Q104 -38 106 60 Q0 78 -106 60Z" fill="#ffc64d"/>') + '<g fill="#d98f22"><circle cx="-56" cy="26" r="5"/><circle cx="-18" cy="4" r="5"/><circle cx="24" cy="30" r="5"/><circle cx="62" cy="14" r="5"/><circle cx="-8" cy="46" r="4"/></g>' + shine('M-84 24 Q-70 -10 -30 -22');
+const HEN = { raw: ['#f6b9ae', '#fbd6ce'], cooked: ['#c9803a', '#e6a862'], burnt: ['#2e2624', '#4a403c'] };
+const chicken = (k) => ink(`<path d="M-92 8 Q-86 -46 -30 -46 Q10 -52 44 -38 Q96 -22 92 18 Q84 56 24 52 Q-30 62 -64 46 Q-94 34 -92 8Z" fill="${HEN[k][0]}"/>`) + `<path d="M-68 2 Q-60 -26 -22 -28 Q16 -34 42 -22 Q70 -10 66 10 Q30 30 -18 26 Q-60 24 -68 2Z" fill="${HEN[k][1]}"/>` +
+  (k === 'raw' ? '' : `<g stroke="${k === 'burnt' ? '#171211' : '#7a4216'}" stroke-width="9" stroke-linecap="round"><path d="M-46 14 L-22 -20 M-10 20 L16 -22 M28 18 L50 -10"/></g>`);
+const PIE = { raw: ['#f1d9a8', '#e2473a', '#fff1c9', '#d9534a'], cooked: ['#d9924a', '#d8402f', '#ffd257', '#b52f2a'], burnt: ['#2e2624', '#3b2f2b', '#4a403c', '#1b1614'] };
+const pizza = (k) => ink(`<ellipse cx="0" cy="8" rx="104" ry="84" fill="${PIE[k][0]}"/>`) + `<ellipse cx="0" cy="4" rx="86" ry="67" fill="${PIE[k][1]}"/><path d="M-76 2 Q-70 -56 -8 -60 Q68 -58 78 2 Q70 58 10 62 Q-64 60 -76 2Z" fill="${PIE[k][2]}"/>` +
+  [[-38, -22], [26, -32], [50, 14], [-6, 10], [-44, 28], [18, 42]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="${PIE[k][3]}" stroke="${O}" stroke-opacity=".5" stroke-width="3"/>`).join('') +
+  (k === 'burnt' ? '' : [[-16, -40], [4, -14], [-28, 4], [36, -8], [-18, 42], [42, 36]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#5fae3a" transform="rotate(${i * 50} ${x} ${y})"/>`).join(''));
+const oven = svg(400, 300, shadow(200, 280, 160, 14) + ink('<path d="M40 276 L40 130 Q44 22 200 22 Q356 22 360 130 L360 276Z" fill="#c96a45"/><rect x="24" y="252" width="352" height="30" rx="12" fill="#8d98ab"/>') +
+  '<g stroke="#9a4a2c" stroke-width="5" stroke-opacity=".7" fill="none"><path d="M58 96 L96 110 M104 52 L128 84 M200 26 L200 62 M296 52 L272 84 M342 96 L304 110 M44 160 L76 160 M44 208 L76 208 M324 160 L356 160 M324 208 L356 208"/></g>' +
+  ink('<path d="M86 252 L86 160 Q92 72 200 72 Q308 72 314 160 L314 252Z" fill="#2a1410"/>', 7) + '<path d="M104 252 Q112 206 130 226 Q140 190 160 222 Q180 184 200 220 Q222 184 240 222 Q262 190 272 226 Q290 206 296 252Z" fill="#ff7a2f"/><path d="M130 252 Q150 220 164 240 Q184 212 202 240 Q222 212 238 240 Q254 222 270 252Z" fill="#ffd23f"/>');
+Object.assign(sprites, {
+  onion_raw: item(rings('raw')), onion_cooked: item(rings('cooked')), onion_burnt: item(rings('burnt')),
+  dish_onionrings: item(ring(-34, -22, 'cooked', 0.95) + ring(36, -24, 'cooked', 0.95) + ring(2, -50, 'cooked', 0.9) + ink('<path d="M-86 4 Q0 34 86 4 L66 96 Q0 108 -66 96Z" fill="#3aa6a0"/>') + '<path d="M-30 20 L-24 100 M30 20 L24 100" stroke="#fff" stroke-width="13" stroke-opacity=".85"/>'),
+  crate_onion: box(onion(88, 88, 0.78, -8) + onion(194, 88, 0.78, 8) + onion(141, 68, 0.84)),
+  tray_onionrings: trays.tray_fries,
+  shell: item(shellBack + at(6, 8, 0.96, shellFront)),
+  chicken_raw: item(chicken('raw')), chicken_cooked: item(chicken('cooked')), chicken_burnt: item(chicken('burnt')),
+  dish_taco: item(shellBack + at(0, -44, 0.86, lettuce(0)) + at(-34, -30, 0.36, chicken('cooked')) + at(36, -32, 0.36, chicken('cooked')) + '<g fill="#e8473f" stroke="#4a2018" stroke-width="4"><circle cx="0" cy="-48" r="13"/><circle cx="66" cy="-34" r="11"/><circle cx="-66" cy="-28" r="11"/></g>' + at(0, 10, 1, shellFront)),
+  crate_shell: basket(at(92, 92, 0.56, shellFront) + at(190, 92, 0.56, shellFront) + at(140, 70, 0.6, shellFront)),
+  crate_chicken: tub(at(96, 92, 0.56, chicken('raw')) + at(186, 92, 0.56, chicken('raw')) + at(140, 68, 0.6, chicken('raw')), '#e0a233'),
+  tray_taco: trays.tray_burger,
+  oven, pizza_raw: item(pizza('raw'), 1.05), pizza_cooked: item(pizza('cooked'), 1.05), pizza_burnt: item(pizza('burnt'), 1.05), dish_pizza: item(pizza('cooked'), 1.05),
+  crate_pizza: svg(280, 220, shadow(140, 206, 118, 12) + ink('<path d="M36 70 L244 70 L262 116 L18 116Z" fill="#b87432"/>') + at(140, 82, 0.72, pizza('raw')) + ink('<rect x="14" y="112" width="252" height="100" rx="12" fill="#e8c48c"/>') + '<path d="M26 128 L254 128" stroke="#b87432" stroke-width="5" stroke-dasharray="16 10"/>'),
+  tray_pizza: trays.tray_burger,
+});

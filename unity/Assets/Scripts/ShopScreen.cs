@@ -9,14 +9,17 @@ namespace SizzleStreet.Game
     /// <summary>Between shifts: the title, what you own and your chef level, normal or elite upgrades, the menu and Open buttons, and the help and sound buttons.</summary>
     internal sealed class ShopScreen
     {
+        private const string MachineEffect = "Faster, +1 coin\nfor its food";
+
         private readonly Ui _ui;
-        private readonly GameObject _root, _normal, _elite;
-        private readonly Text _coins, _diamonds, _next, _switchText;
+        private readonly GameObject _root;
+        private readonly GameObject[] _pages; // normal upgrades, machines, elite upgrades
+        private readonly Text _coins, _diamonds, _next, _machinesText, _eliteText;
         private readonly ChefBar _chef;
-        private readonly Image _soundButton, _soundIcon, _musicButton, _musicIcon, _switchIcon;
+        private readonly Image _soundButton, _soundIcon, _musicButton, _musicIcon, _machinesIcon, _eliteIcon;
         private readonly Card[] _cards;
 
-        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onMenu, Action onSwitch, Action onHelp, Action onSound, Action onMusic, Action? onDiamonds)
+        public ShopScreen(Ui ui, Transform parent, Action<string> onBuy, Action onPlay, Action onMenu, Action onMachines, Action onElite, Action onHelp, Action onSound, Action onMusic, Action? onDiamonds)
         {
             _ui = ui;
             _root = ui.Fill(parent, "Shop").gameObject;
@@ -46,33 +49,42 @@ namespace SizzleStreet.Game
             _next = ui.Label(root, "", 685, 262, 500, 56, 34, Color.white, outlined: true);
 
             var normal = ui.Fill(root, "Normal");
+            var machines = ui.Fill(root, "Machines");
             var elite = ui.Fill(root, "Elite");
-            _normal = normal.gameObject;
-            _elite = elite.gameObject;
-            _elite.SetActive(false);
+            _pages = new[] { normal.gameObject, machines.gameObject, elite.gameObject };
             _cards = new[]
             {
                 new Card(ui, normal, -690, "up_stove", UpgradeIds.FasterStove, "Faster Stove", "Cooks faster", onBuy),
                 new Card(ui, normal, -230, "up_chair", UpgradeIds.ComfyChairs, "Comfy Chairs", "Guests wait longer", onBuy),
                 new Card(ui, normal, 230, "up_pan", UpgradeIds.SturdyPans, "Sturdy Pans", "Food burns later", onBuy),
                 new Card(ui, normal, 690, "up_fresh", UpgradeIds.FreshIngredients, "Fresh Food", "+1 coin per dish", onBuy),
+                new Card(ui, machines, -690, "grill", UpgradeIds.Machine("grill"), "Grill", MachineEffect, onBuy, tall: true),
+                new Card(ui, machines, -230, "fryer", UpgradeIds.Machine("fryer"), "Fryer", MachineEffect, onBuy, tall: true),
+                new Card(ui, machines, 230, "blender", UpgradeIds.Machine("blender"), "Blender", MachineEffect, onBuy, tall: true),
+                new Card(ui, machines, 690, "oven", UpgradeIds.Machine("oven"), "Oven", MachineEffect, onBuy, tall: true),
                 new Card(ui, elite, -690, "up_smart", UpgradeIds.SmartStove, "Smart Stove", "Takes food off,\nnever burns", onBuy, elite: true),
                 new Card(ui, elite, -230, "up_double", UpgradeIds.DoubleStove, "Double Stove", "Every cook\nmakes 2", onBuy, elite: true),
                 new Card(ui, elite, 230, "up_vip", UpgradeIds.VipLounge, "VIP Lounge", "Guests wait 2x,\ntip 2x", onBuy, elite: true),
                 new Card(ui, elite, 690, "up_gold", UpgradeIds.GoldenPlates, "Golden Plates", "50% more\ncoins", onBuy, elite: true),
             };
 
-            var menu = ui.TextButton(root, "btn_orange", "Menu", onDiamonds == null ? -345 : -590, -415, 360, 160, 62, onMenu, out var menuText);
-            menuText.rectTransform.anchoredPosition = new Vector2(48, 6);
-            menuText.rectTransform.sizeDelta = new Vector2(210, 120);
-            ui.Picture(menu.transform, "menu", -104, 6, 96, 96);
-            var change = ui.TextButton(root, "btn_orange", "Elite", -185, -415, 410, 160, 62, onSwitch, out _switchText);
-            change.name = "SwitchUpgrades";
-            change.gameObject.SetActive(onDiamonds != null);
-            _switchText.rectTransform.anchoredPosition = new Vector2(48, 6);
-            _switchText.rectTransform.sizeDelta = new Vector2(250, 120);
-            _switchIcon = ui.Picture(change.transform, "diamond", -130, 6, 92, 92);
-            ui.TextButton(root, "btn_green", "Open kitchen", onDiamonds == null ? 215 : 390, -415, 640, 170, 78, onPlay, out _);
+            // The buttons along the bottom. Without a diamond shop there are no elite upgrades, and the others move together.
+            var shift = onDiamonds == null ? 165 : 0;
+            PageButton("Menu", "menu", "Menu", -705 + shift, 330, onMenu, out _, out _);
+            PageButton("Machines", "oven", "Machines", -315 + shift, 410, onMachines, out _machinesText, out _machinesIcon);
+            PageButton("SwitchUpgrades", "diamond", "Elite", 75, 330, onElite, out _eliteText, out _eliteIcon).gameObject.SetActive(onDiamonds != null);
+            ui.TextButton(root, "btn_green", "Open kitchen", onDiamonds == null ? 480 : 567, -415, 600, 170, 78, onPlay, out _);
+            ShowPage(0);
+
+            Image PageButton(string name, string icon, string text, float x, float width, Action onTap, out Text label, out Image picture)
+            {
+                var button = ui.TextButton(root, "btn_orange", text, x, -415, width, 160, 56, onTap, out label);
+                button.name = name;
+                label.rectTransform.anchoredPosition = new Vector2(44, 6);
+                label.rectTransform.sizeDelta = new Vector2(width - 140, 120);
+                picture = ui.Picture(button.transform, icon, 76 - width / 2, 6, 84, 84);
+                return button;
+            }
 
             Text Purse(string icon, float x, float width, out Image panel)
             {
@@ -84,14 +96,19 @@ namespace SizzleStreet.Game
 
         public void SetVisible(bool visible) => _root.SetActive(visible);
 
-        /// <summary>Changes between the normal and the elite upgrades.</summary>
-        public void SwitchUpgrades()
+        /// <summary>Shows the machines, or the normal upgrades again.</summary>
+        public void ToggleMachines() => ShowPage(_pages[1].activeSelf ? 0 : 1);
+
+        /// <summary>Shows the elite upgrades, or the normal ones again.</summary>
+        public void ToggleElite() => ShowPage(_pages[2].activeSelf ? 0 : 2);
+
+        private void ShowPage(int page)
         {
-            var elite = !_elite.activeSelf;
-            _elite.SetActive(elite);
-            _normal.SetActive(!elite);
-            _switchText.text = elite ? "Normal" : "Elite";
-            _switchIcon.sprite = _ui.Art.Get(elite ? "coin" : "diamond");
+            for (var i = 0; i < _pages.Length; i++) _pages[i].SetActive(i == page);
+            _machinesText.text = page == 1 ? "Upgrades" : "Machines";
+            _machinesIcon.sprite = _ui.Art.Get(page == 1 ? "up_stove" : "oven");
+            _eliteText.text = page == 2 ? "Normal" : "Elite";
+            _eliteIcon.sprite = _ui.Art.Get(page == 2 ? "coin" : "diamond");
         }
 
         public void Show(PlayerProgress progress)
@@ -101,7 +118,7 @@ namespace SizzleStreet.Game
             _chef.Show(progress.Xp);
             var next = progress.NextUnlock;
             _next.text = next == null ? "All food unlocked!" : "Level " + next.UnlockLevel + " unlocks " + next.Name;
-            foreach (var card in _cards) card.Show(_ui, progress.Shop, progress.Wallet);
+            foreach (var card in _cards) card.Show(_ui, progress);
         }
 
         public void ShowSound(bool soundOn, bool musicOn)
@@ -119,29 +136,33 @@ namespace SizzleStreet.Game
             private readonly Text _level, _price;
             private readonly Image _buy, _coin;
 
-            public Card(Ui ui, Transform parent, float x, string icon, string id, string name, string effect, Action<string> onBuy, bool elite = false)
+            public Card(Ui ui, Transform parent, float x, string icon, string id, string name, string effect, Action<string> onBuy, bool elite = false, bool tall = false)
             {
                 _id = id;
                 _elite = elite;
+                tall |= elite; // room for two lines about the effect
                 var back = ui.Picture(parent, "panel", x, -50, 445, 440);
                 if (elite) back.color = new Color(1f, 0.9f, 0.6f);
                 var panel = back.transform;
                 ui.Picture(panel, icon, -125, 85, 150, 150);
                 ui.Label(panel, name, 66, 140, 226, 64, 44, Ui.Ink);
-                ui.Label(panel, effect, 66, elite ? 64 : 82, 226, elite ? 92 : 56, 32, Ui.Ink);
-                _level = ui.Label(panel, "", 66, elite ? -8 : 28, 226, 46, 34, new Color(0.79f, 0.26f, 0.23f));
+                ui.Label(panel, effect, 66, tall ? 64 : 82, 226, tall ? 92 : 56, 32, Ui.Ink);
+                _level = ui.Label(panel, "", 66, tall ? -8 : 28, 226, 46, 34, new Color(0.79f, 0.26f, 0.23f));
                 _buy = ui.TextButton(panel, "btn_orange", "", 0, -115, 350, 135, 60, () => onBuy(id), out _price);
                 _buy.name = "buy_" + id;
                 _coin = ui.Picture(_buy.transform, elite ? "diamond" : "coin", -95, 6, 72, 72);
             }
 
-            public void Show(Ui ui, UpgradeShop shop, Wallet wallet)
+            public void Show(Ui ui, PlayerProgress progress)
             {
-                var cost = shop.GetNextCost(_id);
-                _level.text = _elite ? "" : "Level " + shop.GetLevel(_id);
-                _price.text = cost.HasValue ? "   " + cost.Value : _elite ? "Yours!" : "MAX";
-                _coin.gameObject.SetActive(cost.HasValue);
-                _buy.sprite = ui.Art.Get(cost.HasValue && (_elite ? wallet.Diamonds : wallet.Coins) >= cost.Value ? "btn_orange" : "btn_grey");
+                var cost = progress.Shop.GetNextCost(_id);
+                var unlockLevel = progress.UnlockLevelOf(_id);
+                var locked = unlockLevel > progress.ChefLevel;
+                _level.text = _elite || locked ? "" : "Level " + progress.Shop.GetLevel(_id);
+                _price.text = locked ? "Chef level " + unlockLevel : cost.HasValue ? "   " + cost.Value : _elite ? "Yours!" : "MAX";
+                _coin.gameObject.SetActive(cost.HasValue && !locked);
+                var affordable = cost.HasValue && !locked && (_elite ? progress.Wallet.Diamonds : progress.Wallet.Coins) >= cost.Value;
+                _buy.sprite = ui.Art.Get(affordable ? "btn_orange" : "btn_grey");
             }
         }
     }

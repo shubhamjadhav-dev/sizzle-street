@@ -30,7 +30,7 @@ namespace SizzleStreet.Game
             var cells = Enumerable.Range(0, ShiftGoals.PerShift).Select(i => ui.Group(panel.transform, "Goal", (i - 1) * Step, 0, Step, 96)).ToArray();
             _icons = cells.Select(cell => ui.Picture(cell, "coin", 0, 14, 42, 42)).ToArray();
             _crosses = cells.Select(cell => ui.Label(cell, "X", 0, 14, 50, 50, 44, new Color(0.89f, 0.25f, 0.23f), outlined: true).gameObject).ToArray();
-            _texts = cells.Select(cell => ui.Label(cell, "", 0, -19, Step - 10, 28, 24, Ui.Ink)).ToArray();
+            _texts = cells.Select(cell => ui.Label(cell, "", 0, -19, Step - 24, 28, 24, Ui.Ink)).ToArray();
         }
 
         /// <param name="goals">Empty in the practice round: then there is no bar.</param>

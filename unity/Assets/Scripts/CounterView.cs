@@ -49,15 +49,22 @@ namespace SizzleStreet.Game
             var trayViews = new TrayView[kitchen.Counter.Trays.Count];
 
             if (dishes.Contains("cola")) Place("cola", 250, ("cola", "Cola"));
-            if (dishes.Contains("fries"))
+            if (stations.Contains("fryer"))
             {
-                Station("fryer", 340, ("fries", "Potato"));
-                var x = Place("fries", 232, null);
-                ui.Label(_pantry, "Tap finished food to serve it", x, 0, 230, 120, 34, new Color(1f, 0.95f, 0.82f), outlined: true);
+                var fries = dishes.Contains("fries");
+                Station("fryer", 340, fries ? ("fries", "Potato") : ("onion", "Onion"));
+                if (fries) Hint(Place("fries", 232, null), !dishes.Contains("onionrings"));
+                if (dishes.Contains("onionrings")) Place("onionrings", 250, fries ? ("onion", "Onion") : ((string, string)?)null);
             }
             if (dishes.Contains("burger")) Place("burger", 280, ("bun", "Bun"));
             if (dishes.Contains("hotdog")) Place("hotdog", 280, ("roll", "Roll"));
-            if (stations.Contains("grill-1")) Grills(dishes.Contains("burger"), dishes.Contains("hotdog"));
+            if (dishes.Contains("taco")) Place("taco", 280, ("shell", "Shell"));
+            if (stations.Contains("grill-1")) Grills();
+            if (stations.Contains("oven"))
+            {
+                Station("oven", 340, ("pizza", "Pizza"));
+                Place("pizza", 250, null);
+            }
             if (dishes.Contains("smoothie"))
             {
                 Station("blender", 300, ("fruit", "Fruit"));
@@ -106,7 +113,12 @@ namespace SizzleStreet.Game
                 Crate(crate.item, crate.name, x);
             }
 
-            void Grills(bool patties, bool sausages)
+            void Hint(float x, bool show)
+            {
+                if (show) ui.Label(_pantry, "Tap finished food to serve it", x, 0, 230, 120, 34, new Color(1f, 0.95f, 0.82f), outlined: true);
+            }
+
+            void Grills()
             {
                 var x = Panel("panel_steel", 692);
                 foreach (var (id, offset) in new[] { ("grill-1", -170f), ("grill-2", 170f) })
@@ -114,8 +126,9 @@ namespace SizzleStreet.Game
                     var index = stations.IndexOf(id);
                     stationViews[index] = new StationView(_ui, _panels, "grill", x + offset, () => _onStation(index));
                 }
-                if (patties) Crate("patty", "Patty", sausages ? x - 170 : x);
-                if (sausages) Crate("sausage", "Sausage", patties ? x + 170 : x);
+                var meats = new[] { ("burger", "patty", "Patty"), ("hotdog", "sausage", "Sausage"), ("taco", "chicken", "Chicken") }.Where(m => dishes.Contains(m.Item1)).ToList();
+                var step = meats.Count == 3 ? 236 : 340;
+                for (var i = 0; i < meats.Count; i++) Crate(meats[i].Item2, meats[i].Item3, x + (i - (meats.Count - 1) / 2f) * step);
             }
         }
 

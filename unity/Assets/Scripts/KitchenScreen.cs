@@ -71,7 +71,7 @@ namespace SizzleStreet.Game
             _effects.SetAsLastSibling(); // flying things are drawn above everything else
         }
 
-        public static string SpriteOfPart(string item) => item == "bun" || item == "roll" ? item : item + "_cooked";
+        public static string SpriteOfPart(string item) => item == "bun" || item == "roll" || item == "shell" ? item : item + "_cooked";
 
         public void SetVisible(bool visible) => _root.SetActive(visible);
 

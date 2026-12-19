@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace SizzleStreet.Game
 {
-    /// <summary>A grill, fryer or blender: shows the food changing from raw to cooked to burnt.</summary>
+    /// <summary>A grill, fryer, oven or blender: shows the food changing from raw to cooked to burnt.</summary>
     internal sealed class StationView
     {
         private const float BarWidth = 220;
@@ -25,8 +25,8 @@ namespace SizzleStreet.Game
         {
             _ui = ui;
             _hot = sprite != "blender";
-            var foodY = sprite == "fryer" ? 64 : sprite == "grill" ? 40 : 34;
-            var foodSize = _hot ? 160 : 118; // fits inside the jar
+            var foodY = sprite == "fryer" ? 64 : sprite == "grill" ? 40 : sprite == "oven" ? 12 : 34;
+            var foodSize = sprite == "blender" ? 118 : sprite == "oven" ? 140 : 160; // fits inside the jar and the oven
             var root = ui.Picture(parent, sprite, x, 0, 336, 252);
             ui.MakeButton(root, onTap);
             _glow = ui.Picture(root.transform, "glow", 0, foodY, 260, 260);
