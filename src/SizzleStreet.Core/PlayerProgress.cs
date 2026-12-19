@@ -97,6 +97,21 @@ namespace SizzleStreet.Core
             return MenuOutcome.Changed;
         }
 
+        /// <summary>False if an upgrade the player owns already does what the booster does.</summary>
+        public bool Needs(Booster booster) => booster != Booster.CoolStove || !Shop.MovesFoodByItself;
+
+        /// <summary>
+        /// Pays for the boosters of one shift: all of them or none. Do not save until the shift is finished; then closing the game
+        /// during the shift loses neither the shift nor the coins.
+        /// </summary>
+        public BoosterOutcome BuyBoosters(IEnumerable<Booster> boosters)
+        {
+            if (boosters is null) throw new ArgumentNullException(nameof(boosters));
+            var chosen = boosters.Distinct().ToList();
+            if (!chosen.All(Needs)) return BoosterOutcome.NotNeeded;
+            return Wallet.TrySpend(chosen.Sum(Boosters.PriceOf)) ? BoosterOutcome.Bought : BoosterOutcome.NotEnoughCoins;
+        }
+
         /// <summary>Adds the coins, experience and new-level diamonds of a finished shift. Returns the dishes it unlocked.</summary>
         /// <param name="stars">Goals reached, from ShiftGoals.CountStars. Each pays a few coins.</param>
         public IReadOnlyList<Recipe> FinishShift(Shift shift, int stars = 0)

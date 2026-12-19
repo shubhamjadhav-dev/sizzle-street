@@ -13,7 +13,8 @@ namespace SizzleStreet.Core
         private readonly bool _movesFoodByItself;
         private readonly int _portionsPerCook;
 
-        public Kitchen(IReadOnlyList<Recipe> menu, UpgradeShop upgrades)
+        /// <param name="neverBurns">True with the Cool Stove booster.</param>
+        public Kitchen(IReadOnlyList<Recipe> menu, UpgradeShop upgrades, bool neverBurns = false)
         {
             if (menu is null) throw new ArgumentNullException(nameof(menu));
             if (upgrades is null) throw new ArgumentNullException(nameof(upgrades));
@@ -23,7 +24,7 @@ namespace SizzleStreet.Core
             _portionsPerCook = upgrades.PortionsPerCook;
             Pantry = menu.SelectMany(dish => dish.Ingredients).Distinct().ToList().AsReadOnly();
             Counter = new ServingCounter(menu.SelectMany(dish => Enumerable.Range(0, PlacesPerDish).Select(_ => new ServingTray(dish))));
-            Stations = CreateStations(upgrades).Where(s => Pantry.Any(item => Fits(s, item))).ToList().AsReadOnly();
+            Stations = CreateStations(upgrades, neverBurns || upgrades.MovesFoodByItself).Where(s => Pantry.Any(item => Fits(s, item))).ToList().AsReadOnly();
             foreach (var station in Stations) station.SpeedMultiplier = upgrades.CookSpeedMultiplier;
         }
 
@@ -73,9 +74,9 @@ namespace SizzleStreet.Core
             return result;
         }
 
-        private static IEnumerable<CookingStation> CreateStations(UpgradeShop upgrades)
+        private static IEnumerable<CookingStation> CreateStations(UpgradeShop upgrades, bool neverBurns)
         {
-            CookingStation Hot(string id, double cookSeconds, double burnAfterSeconds) => upgrades.MovesFoodByItself
+            CookingStation Hot(string id, double cookSeconds, double burnAfterSeconds) => neverBurns
                 ? new CookingStation(id, cookSeconds)
                 : new CookingStation(id, cookSeconds, burnAfterSeconds * upgrades.BurnTimeMultiplier);
             return new[]
