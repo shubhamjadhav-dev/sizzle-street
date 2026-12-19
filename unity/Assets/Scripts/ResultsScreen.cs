@@ -73,7 +73,7 @@ namespace SizzleStreet.Game
             if (dish != null) _dish.sprite = _ui.Art.Get("dish_" + dish.Id);
             _dish.color = unlocked.Count > 0 ? Color.white : new Color(0.2f, 0.1f, 0.1f, 0.4f);
             _news.rectTransform.anchoredPosition = new Vector2(dish != null ? 95 : 0, -82);
-            _news.text = unlocked.Count > 0 ? "New on your menu:\n" + string.Join(", ", unlocked.Select(d => d.Name)) + "!"
+            _news.text = unlocked.Count > 0 ? (unlocked.All(d => progress.Menu.Contains(d)) ? "New on your menu:\n" : "New food, put it on your menu:\n") + string.Join(", ", unlocked.Select(d => d.Name)) + "!"
                 : next != null ? next.Name + " at chef level " + next.UnlockLevel
                 : "You have unlocked all food!";
             _detail.text = (progress.LevelDiamonds > 0 ? "Chef level " + progress.ChefLevel + "! +" + progress.LevelDiamonds + " diamonds.  " : "") + "Dishes served: " + shift.DishesServed + ".  " +

@@ -333,3 +333,33 @@ Asked for by the project owner after a study of what keeps players of cooking ga
   every coin upgrade. Extra Time costs more than that, so nobody has to buy it every shift; `BoosterTests` checks this.
 - **Double Coins was left out:** paying coins to win coins is either always right or always wrong.
 - **The coins for boosters are saved only when the shift ends**, so a crash or a closed game never costs them.
+
+---
+
+## D-019 — Recipes, machines and three new foods
+
+A simulated player used to own every coin upgrade after 20 to 25 shifts, about 35 minutes of cooking. After that coins bought nothing.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Five levels for every dish and machine, and more foods** | Many small steps; the choice of what to sell matters | More cards to look through |
+| B. Raise the prices of the four old upgrades | No work | The same content, only slower |
+| C. A second restaurant now | Feels biggest | Needs a whole new set of art first |
+
+**Chosen: A.** Simulated with the cheapest upgrade always bought first:
+
+| | Fast player (tap every 0.6 s) | Calm player (tap every 1.2 s) |
+|---|---|---|
+| Onion rings, taco, pizza unlocked after shift | 13, 26, 44 | 16, 33, 57 |
+| Every coin upgrade owned after shift | about 100 (2.5 hours) | about 130 (3.2 hours) |
+
+`FairPlayTests` checks that everything can be earned by playing only, that it lasts at least 100 shifts, and that a calm player never goes
+six shifts without buying something in their first 100.
+
+- **Machines do not cook two at once.** That is what the elite Double Stove does; a coin version would make it worthless for people who paid.
+- **Machines also add a coin to their food.** Speed alone changed the earnings by almost nothing, and nobody should pay for that.
+- **At most five dishes on the menu.** The counter has no room for eight. When a sixth is unlocked it waits, and the player is told.
+- **The coin goal now grows to 450** (it was 320, D-018), because better recipes made it too easy. Goals still depend on the chef level only.
+- Saves from older versions keep everything. If such a player already has more than five dishes unlocked, the newest ones start off the menu.
+
+**Adding a dish later:** as in D-016; its upgrade and its machine's upgrade then appear by themselves.

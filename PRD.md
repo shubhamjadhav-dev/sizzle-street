@@ -26,12 +26,13 @@ progression comes from coins and experience earned in the kitchen, and failure i
 2. **Customer orders and serving** — customers order one to three dishes and can be given them one at a time. Each kind of dish has its own place on the counter. Each customer has a patience timer.
 3. **Coins, tips and combos** — each correct serve pays the recipe price plus a tip that grows with remaining patience. Consecutive correct serves build a combo bonus; a lost customer resets it.
 4. **Shifts** — the player opens the kitchen for 90 seconds and keeps everything they earn. There is nothing to lose.
-5. **Chef level** — every dish served gives experience (XP). A higher chef level unlocks new food: burger and fries from the start, hot dog at level 2, cola at level 3, smoothie at level 5. The kitchen grows with it.
+5. **Chef level** — every dish served gives experience (XP). A higher chef level unlocks new food: burger and fries from the start, hot dog at level 2, cola at level 3, smoothie at level 5, onion rings at level 7, taco at level 10, pizza at level 13. The kitchen grows with it.
 6. **Kitchen upgrades** — spend coins between shifts: Faster Stove (cooks faster), Comfy Chairs (more patience), Sturdy Pans (food burns later), Fresh Ingredients (more coins per dish). Purchases fail cleanly if the player can't afford them or the upgrade is maxed.
 7. **Elite upgrades** — four strong upgrades bought with diamonds: Smart Stove (food goes to its place by itself and never burns), Double Stove (everything cooked or blended makes two), VIP Lounge (customers wait twice as long and tip double), Golden Plates (50% more coins).
-8. **Own menu** — the player chooses which unlocked dishes the restaurant sells. Customers only order those.
+8. **Own menu** — the player chooses which unlocked dishes the restaurant sells, up to five at a time. Customers only order those.
 9. **Shift goals and stars** — every shift has three goals. Each one reached gives a star and a few coins. Missing them costs nothing.
 10. **Boosters** — optional help for one shift, bought with coins: more time, a stove that burns nothing, or a plate of cookies that calms everyone.
+11. **Recipe and machine upgrades** — every dish and every machine has its own five levels, bought with coins. A better recipe sells for more; a better machine cooks faster and everything made on it sells for more.
 
 ### Earning money (D-008, D-015)
 
@@ -203,6 +204,7 @@ Main flow:
 
 **Error flow E1 — dish still locked:** rejected with `Locked`; the player is told which chef level it needs.
 **Error flow E2 — last dish on the menu:** rejected with `LastDish`; a restaurant has to sell something.
+**Error flow E3 — menu full:** a sixth dish is rejected with `MenuFull`; the player is told to take one off first. A dish that is unlocked while the menu is full waits in the menu screen, and the results screen says so.
 
 ### UC-12: Buy an elite upgrade
 **Actor:** Player · **Precondition:** start screen is open.
@@ -239,3 +241,17 @@ Main flow:
 **Error flow E2 — not needed:** with the Smart Stove, food never burns, so the Cool Stove is not sold (`NotNeeded`).
 **Error flow E3 — nobody is waiting:** the plate stays and can be used later.
 **Error flow E4 — shift left early:** nothing from that shift counts (UC-5), so the coins for the boosters are not lost either.
+
+### UC-15: Improve a recipe or a machine
+**Actor:** Player · **Precondition:** start screen is open.
+
+Main flow:
+1. The player opens the menu to improve a recipe, or taps "Machines" to improve the grill, fryer, blender or oven. Each shows its level, its effect and the price of the next level.
+2. The player taps one; the coins are taken and the game saves. It works from the next shift and is owned for good.
+3. Every recipe level raises the price by a fifth of the basic price, rounded up. Every machine level cooks 10% faster and adds 1 coin to each dish made on it.
+
+Experience stays the basic price of the dish (UC-10), so upgrades never unlock food.
+
+**Error flow E1 — not enough coins:** rejected with `InsufficientCoins`; nothing changes.
+**Error flow E2 — still locked:** a recipe or machine whose food is not unlocked yet is rejected with `Locked`; the player is told which chef level it needs.
+**Error flow E3 — already at level 5:** rejected with `MaxLevelReached`.

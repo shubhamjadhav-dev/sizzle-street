@@ -18,6 +18,7 @@ namespace SizzleStreet.Game
     {
         private const int SeatCount = 3;
         private const float MessageY = 488;
+        private const float MenuTitleY = 440; // the menu is a full panel, so there a message takes the place of its title
 
         private enum Phase { Shop, Tutorial, Playing, Results }
 
@@ -125,21 +126,21 @@ namespace SizzleStreet.Game
 
             var safe = ui.Fill(transform, "SafeArea");
             safe.gameObject.AddComponent<SafeArea>();
-            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, SwitchUpgrades, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
+            _shopScreen = new ShopScreen(ui, safe, Buy, Play, OpenMenu, ShowMachines, ShowElite, () => StartTutorial(thenPlay: false), ToggleSound, ToggleMusic, OnDiamonds);
             _shopScreen.ShowSound(_sounds.SoundOn, _sounds.MusicOn);
             _kitchen = new KitchenScreen(ui, safe, ServeCustomer, TapStation, TapPantry, TapTray, OfferCookies);
             _tutorialView = new TutorialView(ui, safe, _kitchen, EndTutorial, EndTutorial);
             _results = new ResultsScreen(ui, safe, Continue, OnBonus);
-            _menu = new MenuScreen(ui, safe, ToggleDish, CloseMenu);
+            _menu = new MenuScreen(ui, safe, ToggleDish, Buy, CloseMenu);
             _prepare = new PrepareScreen(ui, safe, ToggleBooster, StartShift, ClosePrepare);
 #if ADS_AND_SHOP
             _diamondShop = new DiamondShopScreen(ui, safe, GetFreeDiamonds, BuyDiamonds, AskAboutAds, CloseDiamondShop);
             _ask = new AskPanel(ui, safe);
 #endif
 
-            var message = ui.Picture(safe, "panel_dark", 0, MessageY, 1000, 92);
+            var message = ui.Picture(safe, "panel_dark", 0, MessageY, 780, 92);
             _messageRoot = message.gameObject;
-            _message = ui.Label(message.transform, "", 0, 0, 920, 70, 42, new Color(1f, 0.95f, 0.82f));
+            _message = ui.Label(message.transform, "", 0, 0, 720, 74, 42, new Color(1f, 0.95f, 0.82f));
             _messageRoot.SetActive(false);
         }
 
@@ -157,7 +158,7 @@ namespace SizzleStreet.Game
             _messageTimer = 0;
             _messageRoot.SetActive(false);
             // In the kitchen, messages sit between the customers and the food; after a shift below the buttons, elsewhere above them. They never cover what you tap.
-            ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, inKitchen ? 6 : phase == Phase.Results ? -MessageY + 20 : MessageY);
+            PlaceMessages(inKitchen ? 6 : phase == Phase.Results ? -MessageY + 20 : MessageY);
             if (phase == Phase.Shop) _shopScreen.Show(_progress);
         }
 
@@ -330,11 +331,9 @@ namespace SizzleStreet.Game
             }
             _sounds.Play("tap");
             _stars = 0;
-            var menu = _progress.Menu;
-            _shift = new Shift(Boosters.SecondsWith(_boosters), extraPerDish: _progress.Shop.ExtraPerDish, extraPercent: _progress.Shop.ExtraPercent, tipMultiplier: _progress.Shop.TipMultiplier,
-                cookiePlates: _boosters.Contains(Booster.Cookies) ? 1 : 0);
-            _cooking = new Kitchen(menu, _progress.Shop, neverBurns: _boosters.Contains(Booster.CoolStove));
-            _arrivals = new CustomerArrivals(menu, Environment.TickCount, _progress.Shop.PatienceMultiplier, KitchenRules.MaxDishes(_progress.ChefLevel));
+            _shift = _progress.NewShift(_boosters);
+            _cooking = _progress.NewKitchen(_boosters);
+            _arrivals = _progress.NewArrivals(Environment.TickCount);
             _kitchen.Build(_cooking, _goals);
             Array.Clear(_seats, 0, _seats.Length);
             GoTo(Phase.Playing);
@@ -372,6 +371,7 @@ namespace SizzleStreet.Game
             {
                 "fryer" => "The fryer is busy.",
                 "blender" => "The blender is busy.",
+                "oven" => "The oven is busy.",
                 _ => "Both grills are busy.",
             });
         }
@@ -384,6 +384,10 @@ namespace SizzleStreet.Game
             "cola" => "Both cola places are full. Serve one first.",
             "fruit" => "Both smoothie places are full. Serve one first.",
             "roll" => "Both hot dog trays already have a roll.",
+            "onion" => "Both onion ring places are full. Serve one first.",
+            "shell" => "Both taco places already have a shell.",
+            "chicken" => "Both taco places already have chicken.",
+            "pizza" => "Both pizza places are full. Serve one first.",
             _ => "Both hot dog trays already have a sausage.",
         };
 
@@ -473,6 +477,9 @@ namespace SizzleStreet.Game
             "hotdog" => "A hot dog needs a sausage and a roll.",
             "cola" => "Tap the cola machine to pour one.",
             "smoothie" => "Tap the fruit to blend a smoothie.",
+            "onionrings" => "Fry an onion to fill this place.",
+            "taco" => "A taco needs chicken and a shell.",
+            "pizza" => "Tap the pizza box to bake one.",
             _ => "Fry a potato to fill this stand.",
         };
 
@@ -587,23 +594,31 @@ namespace SizzleStreet.Game
 
         private void Buy(string upgradeId)
         {
-            var result = _progress.Shop.Purchase(upgradeId, _progress.Wallet);
+            var result = _progress.BuyUpgrade(upgradeId);
             _sounds.Play(result.Success ? "buy" : "wrong");
             Flash(result.Error switch
             {
                 PurchaseError.None => "Upgraded!",
+                PurchaseError.Locked => "Cook more: this opens at chef level " + _progress.UnlockLevelOf(upgradeId) + ".",
                 PurchaseError.InsufficientCoins => "Not enough coins yet. Open the kitchen to earn more.",
                 PurchaseError.InsufficientDiamonds => "Not enough diamonds yet. Tap + to get some.",
                 _ => "You already have this.",
             });
             _shopScreen.Show(_progress);
+            _menu.Show(_progress);
             if (result.Success) Save();
         }
 
-        private void SwitchUpgrades()
+        private void ShowMachines()
         {
             _sounds.Play("tap");
-            _shopScreen.SwitchUpgrades();
+            _shopScreen.ToggleMachines();
+        }
+
+        private void ShowElite()
+        {
+            _sounds.Play("tap");
+            _shopScreen.ToggleElite();
         }
 
         private void OpenMenu()
@@ -611,12 +626,14 @@ namespace SizzleStreet.Game
             _sounds.Play("tap");
             _menu.Show(_progress);
             _menu.SetVisible(true);
+            PlaceMessages(MenuTitleY);
         }
 
         private void CloseMenu()
         {
             _sounds.Play("tap");
             _menu.SetVisible(false);
+            PlaceMessages(MessageY);
         }
 
         private void ToggleDish(string dishId)
@@ -627,11 +644,14 @@ namespace SizzleStreet.Game
                     _sounds.Play("place");
                     Save();
                     break;
+                case MenuOutcome.MenuFull: Complain("Your menu is full (" + KitchenRules.MenuSize + " dishes). Take one off first."); break;
                 case MenuOutcome.LastDish: Complain("Your restaurant has to sell something."); break;
                 default: Complain("Cook more to reach the chef level for this dish."); break;
             }
             _menu.Show(_progress);
         }
+
+        private void PlaceMessages(float y) => ((RectTransform)_messageRoot.transform).anchoredPosition = new Vector2(0, y);
 
         private void Complain(string text)
         {

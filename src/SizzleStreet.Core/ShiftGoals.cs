@@ -14,7 +14,7 @@ namespace SizzleStreet.Core
         public const int StarCoins = 15;
 
         // Targets grow up to a limit that a calm player reaches with the coin upgrades, without elite upgrades or boosters.
-        private const int FirstCoins = 100, CoinsPerLevel = 25, MostCoins = 320;
+        private const int FirstCoins = 100, CoinsPerLevel = 25, MostCoins = 450;
         private const int FirstDishes = 9, MostDishes = 17;
         private const int FirstCombo = 5, MostCombo = 12;
 

@@ -40,6 +40,7 @@ namespace SizzleStreet.Core
             _deliveredPurchases = deliveredPurchases?.ToList() ?? new List<string>();
             _dishesOff = new HashSet<string>(dishesOff ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
             if (Menu.Count == 0) _dishesOff.Clear();
+            KeepMenuSmall();
         }
 
         /// <summary>Experience from cooking. It never goes down.</summary>
@@ -51,7 +52,7 @@ namespace SizzleStreet.Core
         /// <summary>True once the player finished or skipped the tutorial.</summary>
         public bool TutorialSeen { get; private set; }
 
-        /// <summary>What the restaurant sells now: unlocked and not switched off by the player. Never empty.</summary>
+        /// <summary>What the restaurant sells now: unlocked and not switched off. Never empty, never more than the counter holds.</summary>
         public IReadOnlyList<Recipe> Menu => KitchenRules.Dishes.Where(d => IsUnlocked(d) && !_dishesOff.Contains(d.Id)).ToList();
 
         /// <summary>The next dish the player will unlock, or null when they have everything.</summary>
@@ -91,11 +92,38 @@ namespace SizzleStreet.Core
         {
             var dish = KitchenRules.Dishes.FirstOrDefault(d => d.Id == dishId);
             if (dish is null || !IsUnlocked(dish)) return MenuOutcome.Locked;
-            if (_dishesOff.Remove(dish.Id)) return MenuOutcome.Changed;
+            if (_dishesOff.Contains(dish.Id))
+            {
+                if (Menu.Count >= KitchenRules.MenuSize) return MenuOutcome.MenuFull;
+                _dishesOff.Remove(dish.Id);
+                return MenuOutcome.Changed;
+            }
             if (Menu.Count == 1) return MenuOutcome.LastDish;
             _dishesOff.Add(dish.Id);
             return MenuOutcome.Changed;
         }
+
+        /// <summary>The chef level an upgrade needs: that of the first dish it is for. 1 for all others.</summary>
+        public int UnlockLevelOf(string upgradeId)
+        {
+            var dishes = KitchenRules.Dishes.Where(d => UpgradeIds.Recipe(d.Id) == upgradeId
+                || KitchenRules.Machines.Any(machine => UpgradeIds.Machine(machine) == upgradeId && KitchenRules.IsMadeOn(d, machine)));
+            return dishes.Select(d => d.UnlockLevel).DefaultIfEmpty(1).Min();
+        }
+
+        /// <summary>Buys the next level of an upgrade, unless its food is still locked.</summary>
+        public PurchaseResult BuyUpgrade(string upgradeId) =>
+            UnlockLevelOf(upgradeId) > ChefLevel ? PurchaseResult.Fail(PurchaseError.Locked) : Shop.Purchase(upgradeId, Wallet);
+
+        /// <summary>The next shift, with everything the player owns.</summary>
+        public Shift NewShift(ICollection<Booster> boosters) => new Shift(Boosters.SecondsWith(boosters), Shop.ExtraPerDish, Shop.ExtraPercent, Shop.TipMultiplier,
+            cookiePlates: boosters.Contains(Booster.Cookies) ? 1 : 0, extraFor: Shop.ExtraFor);
+
+        /// <summary>The kitchen of the next shift.</summary>
+        public Kitchen NewKitchen(ICollection<Booster> boosters) => new Kitchen(Menu, Shop, neverBurns: boosters.Contains(Booster.CoolStove));
+
+        /// <summary>The customers of the next shift.</summary>
+        public CustomerArrivals NewArrivals(int seed) => new CustomerArrivals(Menu, seed, Shop.PatienceMultiplier, KitchenRules.MaxDishes(ChefLevel));
 
         /// <summary>False if an upgrade the player owns already does what the booster does.</summary>
         public bool Needs(Booster booster) => booster != Booster.CoolStove || !Shop.MovesFoodByItself;
@@ -110,6 +138,12 @@ namespace SizzleStreet.Core
             var chosen = boosters.Distinct().ToList();
             if (!chosen.All(Needs)) return BoosterOutcome.NotNeeded;
             return Wallet.TrySpend(chosen.Sum(Boosters.PriceOf)) ? BoosterOutcome.Bought : BoosterOutcome.NotEnoughCoins;
+        }
+
+        /// <summary>When more dishes are unlocked than the counter holds, the newest ones wait until the player makes room.</summary>
+        private void KeepMenuSmall()
+        {
+            foreach (var dish in Menu.Skip(KitchenRules.MenuSize)) _dishesOff.Add(dish.Id);
         }
 
         /// <summary>Adds the coins, experience and new-level diamonds of a finished shift. Returns the dishes it unlocked.</summary>
@@ -130,6 +164,7 @@ namespace SizzleStreet.Core
             Wallet.AddDiamonds(LevelDiamonds);
             BonusReward = shift.EarnedCoins == 0 ? 0 : Math.Max(SmallestBonus, (shift.EarnedCoins + BonusShare - 1) / BonusShare);
             FreeDiamondsAvailable = true;
+            KeepMenuSmall();
             return locked.Where(IsUnlocked).ToList();
         }
 

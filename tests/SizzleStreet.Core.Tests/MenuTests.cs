@@ -19,6 +19,7 @@ namespace SizzleStreet.Core.Tests
         [TestCase(3, "burger,fries,hotdog,cola")]
         [TestCase(4, "burger,fries,hotdog,cola")]
         [TestCase(5, "burger,fries,hotdog,cola,smoothie")]
+        [TestCase(13, "burger,fries,hotdog,cola,smoothie")] // full: new dishes wait until the player makes room
         public void Menu_GrowsWithTheChefLevel(int level, string dishes)
         {
             Assert.That(Menu(Chef(level)), Is.EqualTo(dishes));
@@ -29,7 +30,10 @@ namespace SizzleStreet.Core.Tests
         {
             Assert.That(Chef(1).NextUnlock!.Id, Is.EqualTo("hotdog"));
             Assert.That(Chef(4).NextUnlock!.Id, Is.EqualTo("smoothie"));
-            Assert.That(Chef(5).NextUnlock, Is.Null);
+            Assert.That(Chef(5).NextUnlock!.Id, Is.EqualTo("onionrings"));
+            Assert.That(Chef(7).NextUnlock!.Id, Is.EqualTo("taco"));
+            Assert.That(Chef(10).NextUnlock!.Id, Is.EqualTo("pizza"));
+            Assert.That(Chef(13).NextUnlock, Is.Null);
         }
 
         [Test]
@@ -49,6 +53,34 @@ namespace SizzleStreet.Core.Tests
             Assert.That(progress.ToggleDish("smoothie"), Is.EqualTo(MenuOutcome.Locked));
             Assert.That(progress.ToggleDish("caviar"), Is.EqualTo(MenuOutcome.Locked));
             Assert.That(Menu(progress), Is.EqualTo("burger,fries"));
+        }
+
+        [Test]
+        public void ToggleDish_SixthDish_IsRefusedUntilThereIsRoom() // UC-11 E3
+        {
+            var progress = Chef(7);
+            Assert.That(progress.ToggleDish("onionrings"), Is.EqualTo(MenuOutcome.MenuFull));
+            Assert.That(progress.Menu.Count, Is.EqualTo(KitchenRules.MenuSize));
+            progress.ToggleDish("cola");
+            Assert.That(progress.ToggleDish("onionrings"), Is.EqualTo(MenuOutcome.Changed));
+            Assert.That(Menu(progress), Is.EqualTo("burger,fries,hotdog,smoothie,onionrings"));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void FinishShift_UnlocksADish_JoinsTheMenuOnlyIfThereIsRoom(bool room)
+        {
+            var progress = new PlayerProgress(ChefLevel.XpFor(7) - 1, 0, new Dictionary<string, int>(), dishesOff: room ? new[] { "fries" } : new string[0]);
+            var shift = new Shift(30);
+            shift.AddCustomer(new Customer("c", new[] { KitchenRules.Dishes[0] }, 20));
+            var tray = new ServingTray(KitchenRules.Dishes[0]);
+            tray.Add("bun");
+            tray.Add("patty");
+            shift.Serve(tray);
+            shift.Tick(30);
+            Assert.That(progress.FinishShift(shift).Single().Id, Is.EqualTo("onionrings"));
+            Assert.That(progress.Menu.Any(d => d.Id == "onionrings"), Is.EqualTo(room));
+            Assert.That(progress.Menu.Count, Is.EqualTo(5));
         }
 
         [Test]
