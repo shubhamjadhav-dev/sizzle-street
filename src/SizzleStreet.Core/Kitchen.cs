@@ -25,7 +25,7 @@ namespace SizzleStreet.Core
             Pantry = menu.SelectMany(dish => dish.Ingredients).Distinct().ToList().AsReadOnly();
             Counter = new ServingCounter(menu.SelectMany(dish => Enumerable.Range(0, PlacesPerDish).Select(_ => new ServingTray(dish))));
             Stations = CreateStations(upgrades, neverBurns || upgrades.MovesFoodByItself).Where(s => Pantry.Any(item => Fits(s, item))).ToList().AsReadOnly();
-            foreach (var station in Stations) station.SpeedMultiplier = upgrades.CookSpeedMultiplier;
+            foreach (var station in Stations) station.SpeedMultiplier = upgrades.CookSpeedOf(Kind(station));
         }
 
         public IReadOnlyList<Recipe> Menu { get; }
@@ -85,10 +85,13 @@ namespace SizzleStreet.Core
                 Hot("grill-2", cookSeconds: 3, burnAfterSeconds: 4),
                 Hot("fryer", cookSeconds: 4, burnAfterSeconds: 5),
                 new CookingStation("blender", cookSeconds: 5),
+                Hot("oven", cookSeconds: 6, burnAfterSeconds: 6),
             };
         }
 
         /// <summary>A station id is its kind, with a number behind it if there is more than one.</summary>
-        private static bool Fits(CookingStation station, string item) => station.Id.Split('-')[0] == KitchenRules.StationFor(item);
+        private static string Kind(CookingStation station) => station.Id.Split('-')[0];
+
+        private static bool Fits(CookingStation station, string item) => Kind(station) == KitchenRules.StationFor(item);
     }
 }

@@ -12,12 +12,15 @@ namespace SizzleStreet.Core
 
         private readonly List<Customer> _customers = new List<Customer>();
         private readonly int _extraPerDish, _extraPercent, _tipMultiplier;
+        private readonly Func<Recipe, int> _extraFor;
 
         /// <param name="extraPerDish">Coins added to every dish, from the Fresh Ingredients upgrade.</param>
         /// <param name="extraPercent">Raises everything a dish pays, from the Golden Plates upgrade.</param>
         /// <param name="tipMultiplier">2 doubles the tips, from the VIP Lounge upgrade.</param>
         /// <param name="cookiePlates">How often OfferCookies works, from the Cookies booster.</param>
-        public Shift(double seconds = DefaultSeconds, int extraPerDish = 0, int extraPercent = 0, int tipMultiplier = 1, int cookiePlates = 0)
+        /// <param name="extraFor">Coins added to one kind of dish, from recipe and machine upgrades.</param>
+        public Shift(double seconds = DefaultSeconds, int extraPerDish = 0, int extraPercent = 0, int tipMultiplier = 1, int cookiePlates = 0,
+            Func<Recipe, int>? extraFor = null)
         {
             if (!(seconds > 0) || double.IsInfinity(seconds)) throw new ArgumentOutOfRangeException(nameof(seconds));
             if (extraPerDish < 0) throw new ArgumentOutOfRangeException(nameof(extraPerDish));
@@ -27,6 +30,7 @@ namespace SizzleStreet.Core
             TimeRemaining = seconds;
             CookiePlates = cookiePlates;
             _extraPerDish = extraPerDish;
+            _extraFor = extraFor ?? (_ => 0);
             _extraPercent = extraPercent;
             _tipMultiplier = tipMultiplier;
         }
@@ -122,7 +126,7 @@ namespace SizzleStreet.Core
 
         private int HandOver(Customer customer, ServingTray tray)
         {
-            var coins = Payout.Calculate(tray.Dish.Price, customer.PatienceRatio, Combo, _tipMultiplier) + _extraPerDish;
+            var coins = Payout.Calculate(tray.Dish.Price, customer.PatienceRatio, Combo, _tipMultiplier) + _extraPerDish + _extraFor(tray.Dish);
             coins += (coins * _extraPercent + 99) / 100; // rounded up
             customer.Deliver(tray.Dish);
             tray.Clear();

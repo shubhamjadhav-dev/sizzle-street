@@ -111,20 +111,19 @@ namespace SizzleStreet.Core.Tests
             }
         }
 
-        [TestCase(1, 0)]
-        [TestCase(3, 1)]
-        [TestCase(5, 2)]
-        [TestCase(8, 4)]
-        [TestCase(30, 5)]
-        public void ShiftGoals_CalmPlayerWithoutEliteUpgrades_GetsAllStarsInMostShifts(int chefLevel, int upgradeLevel)
+        [TestCase(1, 0, 0)]
+        [TestCase(3, 1, 0)]
+        [TestCase(5, 2, 0)]
+        [TestCase(8, 4, 1)]
+        [TestCase(12, 5, 2)] // what a player owns who keeps spending their coins
+        [TestCase(30, 5, 3)]
+        public void ShiftGoals_CalmPlayerWithoutEliteUpgrades_GetsAllStarsInMostShifts(int chefLevel, int upgradeLevel, int recipeLevel)
         {
             var all = Enumerable.Range(1, 200).Count(seed =>
             {
-                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, new Dictionary<string, int>
-                {
-                    [UpgradeIds.FasterStove] = upgradeLevel, [UpgradeIds.ComfyChairs] = upgradeLevel,
-                    [UpgradeIds.SturdyPans] = upgradeLevel, [UpgradeIds.FreshIngredients] = upgradeLevel,
-                });
+                var upgrades = KitchenRules.Dishes.ToDictionary(d => UpgradeIds.Recipe(d.Id), _ => recipeLevel);
+                foreach (var id in new[] { UpgradeIds.FasterStove, UpgradeIds.ComfyChairs, UpgradeIds.SturdyPans, UpgradeIds.FreshIngredients }) upgrades[id] = upgradeLevel;
+                var progress = new PlayerProgress(ChefLevel.XpFor(chefLevel), 0, upgrades);
                 var shift = Play(progress, seed, out var kitchen);
                 return ShiftGoals.CountStars(ShiftGoals.Choose(chefLevel, seed), shift, kitchen) == ShiftGoals.PerShift;
             });

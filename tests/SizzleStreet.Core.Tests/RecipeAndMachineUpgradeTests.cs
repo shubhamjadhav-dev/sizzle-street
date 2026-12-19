@@ -126,7 +126,7 @@ namespace SizzleStreet.Core.Tests
             Assert.That(Average(5), Is.GreaterThan(Average(0) * 1.04));
         }
 
-        [TestCase("onionrings", "cola")]
+        [TestCase("onionrings", "fries")] // both need the fryer
         [TestCase("taco", "hotdog")]
         [TestCase("pizza", "fries")]
         public void NewDish_InsteadOfAnOldOne_EarnsMore(string added, string removed) // a reward, not just another picture

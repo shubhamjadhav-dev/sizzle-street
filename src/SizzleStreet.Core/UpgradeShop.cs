@@ -1,12 +1,18 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SizzleStreet.Core
 {
     public sealed class UpgradeShop
     {
         private const int ElitePrice = 80;
+        private const double SpeedPerMachineLevel = 0.1;
+
+        // Recipe prices are for every coin the dish costs, so that an expensive dish is also expensive to improve.
+        private static readonly int[] RecipeCostPerCoin = { 8, 25, 60, 120, 200 };
+        private static readonly int[] MachineCost = { 150, 500, 1200, 2400, 4000 };
 
         private readonly Dictionary<string, UpgradeDefinition> _definitions = new Dictionary<string, UpgradeDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _levels = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -37,11 +43,16 @@ namespace SizzleStreet.Core
                 new UpgradeDefinition(UpgradeIds.ComfyChairs, new[] { 40, 100, 200, 400, 750 }),
                 new UpgradeDefinition(UpgradeIds.SturdyPans, new[] { 60, 140, 280, 500, 850 }),
                 new UpgradeDefinition(UpgradeIds.FreshIngredients, new[] { 80, 200, 400, 700, 1200 }),
+            }
+            .Concat(KitchenRules.Dishes.Select(dish => new UpgradeDefinition(UpgradeIds.Recipe(dish.Id), RecipeCostPerCoin.Select(cost => cost * dish.Price))))
+            .Concat(KitchenRules.Machines.Select(machine => new UpgradeDefinition(UpgradeIds.Machine(machine), MachineCost)))
+            .Concat(new[]
+            {
                 Elite(UpgradeIds.SmartStove),
                 Elite(UpgradeIds.DoubleStove),
                 Elite(UpgradeIds.VipLounge),
                 Elite(UpgradeIds.GoldenPlates),
-            });
+            }));
             foreach (var pair in levels)
             {
                 if (pair.Value < 0) throw new ArgumentOutOfRangeException(nameof(levels), pair.Value, "Upgrade levels cannot be negative.");
@@ -60,6 +71,20 @@ namespace SizzleStreet.Core
 
         /// <summary>+25% cook speed per Faster Stove level.</summary>
         public double CookSpeedMultiplier => 1.0 + 0.25 * GetLevel(UpgradeIds.FasterStove);
+
+        /// <summary>How fast one kind of station cooks: the Faster Stove, and 10% more per level of the machine itself.</summary>
+        public double CookSpeedOf(string machine) => CookSpeedMultiplier + SpeedPerMachineLevel * GetLevel(UpgradeIds.Machine(machine));
+
+        /// <summary>Coins added to this dish: a fifth of its price per recipe level, and 1 per level of each machine it is made on.</summary>
+        public int ExtraFor(Recipe dish)
+        {
+            if (dish is null) throw new ArgumentNullException(nameof(dish));
+            return GetLevel(UpgradeIds.Recipe(dish.Id)) * RecipeStep(dish)
+                + KitchenRules.Machines.Where(machine => KitchenRules.IsMadeOn(dish, machine)).Sum(machine => GetLevel(UpgradeIds.Machine(machine)));
+        }
+
+        /// <summary>Coins one recipe level adds.</summary>
+        public static int RecipeStep(Recipe dish) => (dish.Price + 4) / 5;
 
         /// <summary>+20% customer patience per Comfy Chairs level; the VIP Lounge doubles it.</summary>
         public double PatienceMultiplier => (1.0 + 0.2 * GetLevel(UpgradeIds.ComfyChairs)) * (1 + GetLevel(UpgradeIds.VipLounge));
