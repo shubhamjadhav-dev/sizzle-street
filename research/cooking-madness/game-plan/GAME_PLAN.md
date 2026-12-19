@@ -146,7 +146,7 @@ One entry holds: id, name, room picture, counter colours, dishes, toppings, mach
 ## 10. Phase G: polish
 - [ ] Room slightly blurred and lighter; food about 15% bigger on plates
 - [ ] Squash on tap, shine when ready, coins fly, customer smiles
-- [ ] Sound layers: sizzle while cooking, rising combo notes, calm kitchen music, win tune
+- [ ] (Postponed by the owner; ask before starting) Sound layers: sizzle while cooking, rising combo notes, calm kitchen music, win tune
 - [ ] Customers: 6 → 12 people, happy / waiting / annoyed poses
 - [ ] Notifications only after asking, one a day at most
 - [ ] Languages: English, Hindi, then Indonesian and Portuguese (their largest countries)
@@ -189,6 +189,6 @@ Update this table in the same pull request as the work.
 | Step | State |
 |---|---|
 | Daily gift and tasks, café, painted kitchen | done (merged) |
-| A: oven, drip tray, smoothie pictures | on branch `last-drawn-pictures`, checks pass |
+| A: oven, drip tray, smoothie pictures | done (merged, PR #15) |
 | A: release v0.2.0 | open |
 | B1 … H | not started |

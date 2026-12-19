@@ -28,7 +28,7 @@ Pictures: `images/6-graphics/` and `images/store/`
 | Win | ribbon drops, confetti, mascot jumps |
 
 ## Sound
-Not studied: the sources here are stills. From the update notes only: every event has its own music, and winning has its own tune. **To do: listen to one level on a phone and note it here.**
+Not studied: the sources here are stills. From the update notes only: every event has its own music, and winning has its own tune. **Postponed by the owner (2026-12-19).** Later: listen to one level on a phone and note it here.
 
 ## Store page
 Five pictures, one promise each, in huge white letters on a red base: "Cook tasty dishes", "Upgrade kitchenware" (before/after), "Enjoy special events"… Use the same idea with our own words and pictures.

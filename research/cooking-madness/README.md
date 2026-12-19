@@ -22,7 +22,7 @@ Collected on 2026-12-19 to plan Sizzle Street. **To decide what to build, read o
 - The real program code and the real retention numbers are **not public**. The "algorithm" is rebuilt from a fan wiki, guides and videos.
 - Fan numbers are from 2018–2023 and may have changed. Download and income figures are estimates of outside services.
 - Video pictures are small preview frames (160–400 px wide), good for layout, not for detail.
-- Sound was not studied. No complete list of restaurants exists, so ours has gaps.
+- Sound was not studied; the owner postponed it. No complete list of restaurants exists, so ours has gaps.
 
 ## Sources
 - Stores: [App Store](https://apps.apple.com/us/app/id1323901884), [Google Play](https://play.google.com/store/apps/details?id=com.biglime.cookingmadness)
