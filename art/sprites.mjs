@@ -307,11 +307,9 @@ const counterTop = svg(2400, 480, `<defs>${fade('ct', [[0, '#d98f4e'], [0.3, '#c
 // The front of the counter: one cupboard door, repeated along the whole screen.
 const counterFront = svg(300, 400, `<defs>${fade('cf', [[0, '#1f5f63'], [0.2, '#2c7f82'], [1, '#216569']])}</defs><rect width="300" height="400" fill="url(#cf)"/><rect width="300" height="34" fill="#0d2d30" fill-opacity=".45"/>` +
   round(18, 44, 264, 400, 16, `fill="#34959a" ${line(5, '#123f43')}`) + round(42, 70, 216, 400, 12, `fill="#287a7e" ${line(4, '#17494d')}`) + shine('M34 56 L262 56', 5, 0.35) + `<rect x="-3" width="6" height="400" fill="#123f43"/><rect x="297" width="6" height="400" fill="#123f43"/>`);
-// Stretchable: the mat for finished food, and a pulled-out drawer for one ingredient.
+// Stretchable: the mat for finished food.
 const mat = svg(240, 240, `<defs>${fade('mt', [[0, '#35b3b8'], [1, '#1c858f']])}</defs>` + round(10, 18, 220, 216, 40, 'fill="#2a0f08" fill-opacity=".35" filter="url(#soft)"') +
   round(8, 6, 224, 222, 40, `fill="#136069" ${line(5)}`) + round(8, 6, 224, 210, 40, 'fill="#5fd0d0"') + round(17, 14, 206, 194, 33, 'fill="url(#mt)"') + shine('M50 24 L190 24', 5, 0.5));
-const drawer = svg(240, 240, `<defs>${fade('dw', [[0, '#3a1d12'], [1, '#6f3d20']])}${fade('dr', [[0, '#f0b171'], [1, '#a85d2a']])}</defs>` +
-  round(6, 12, 228, 222, 26, 'fill="#1a0a06" fill-opacity=".5" filter="url(#soft)"') + round(8, 6, 224, 224, 24, `fill="url(#dr)" ${line(5)}`) + round(24, 20, 192, 176, 14, `fill="url(#dw)" ${line(4)}`) + shine('M30 13 L210 13', 4, 0.6));
 const plate = svg(300, 200, shadow(150, 122, 132, 62, 0.4) + `<defs>${fade('pl', [[0, '#ffffff'], [1, '#dfe4ee']])}${fade('pi', [[0, '#e3e8f1'], [1, '#ffffff']])}</defs>` +
   `<ellipse cx="150" cy="106" rx="140" ry="80" fill="#aab4c8" ${line(4, '#6b5560')}/><ellipse cx="150" cy="98" rx="140" ry="78" fill="url(#pl)"/><ellipse cx="150" cy="99" rx="102" ry="54" fill="url(#pi)" stroke="#c6cedd" stroke-width="3"/>` + shine('M34 76 Q62 38 112 28', 6, 0.95));
 // Machines are sunk into the counter: a steel frame, what is inside it, and a front side with a knob.
@@ -330,7 +328,7 @@ const topFryer = sunk(`<defs><radialGradient id="oil" cx=".5" cy=".45" r=".7"><s
 const hearth = [...Array(9)].map((_, r) => [...Array(5)].map((_, c) => `<rect x="${10 + c * 74 + (r % 2) * -36}" y="${34 + r * 45}" width="68" height="39" rx="6" fill="${['#b9583a', '#a64b30', '#c4654a'][(r * 2 + c) % 3]}"/>`).join('')).join('');
 const fire = [...Array(14)].map((_, i) => { const a = (i / 14) * 360; return `<g transform="translate(172 232) rotate(${a})"><path d="M-20 -126 Q-26 -152 0 -176 Q26 -152 20 -126Z" fill="#ff7a1f"/><path d="M-10 -126 Q-13 -142 0 -156 Q13 -142 10 -126Z" fill="#ffd257"/></g>`; }).join('');
 const topOven = sunk(`<rect x="34" y="34" width="276" height="392" fill="#6d2f1d"/>${hearth}${fire}<circle cx="172" cy="236" r="130" fill="#8f877c" stroke="#4a3a34" stroke-width="6"/><circle cx="172" cy="230" r="126" fill="#d9d0c0"/><circle cx="172" cy="230" r="104" fill="none" stroke="#b5aa98" stroke-width="4"/>`, knob(172));
-Object.assign(sprites, { counter_top: counterTop, counter_front: counterFront, panel_mat: mat, panel_drawer: drawer, plate, top_grill: topGrill, top_fryer: topFryer, top_oven: topOven,
+Object.assign(sprites, { counter_top: counterTop, counter_front: counterFront, panel_mat: mat, plate, top_grill: topGrill, top_fryer: topFryer, top_oven: topOven,
   top_blender: svg(240, 460, at(120, 330, 0.9, `<g transform="translate(-200 -220)">${sprites.blender.svg.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`)) });
 
 // Things lying on the counter where there is room.

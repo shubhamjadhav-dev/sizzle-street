@@ -424,3 +424,16 @@ The kitchen looked like a row of separate boxes with small food, many labels and
 Drinks are different: their cups stand at the cola machine and the blender, and are filled there, so the mat is only for food.
 Columns and drawers share the width of the screen, so the same code fits phones and tablets.
 All parts are our own drawings and our own arrangement; no other game's pictures were used.
+
+## D-023 — Painted café, with the trays on the counter
+
+The project owner painted the café, the counter, the machines, the ingredient trays and the missing foods with Gemini. This builds on D-021 and D-022.
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. The painted trays stand on the counter, which reaches to the bottom of the screen** | The trays are seen from above, as the counter is; ingredients are bigger without a frame around them | The cupboard doors are only visible on tall screens |
+| B. Keep the drawers of D-022 and put the painted trays into them | Smaller change | A tray in a drawer is a box in a box, and the food gets small |
+
+**Chosen: A.** The cola machine was painted turned to the side. `art/import.mjs` makes its front straight, so that the three cups can stand under the three taps.
+The cups there are small, so a tap on an empty cup serves a full one of the same drink next to it.
+Missing pictures are requested from the project owner and not replaced by made-up ones (Constitution Art. 8, added at the owner's request so that no effort goes into pictures the owner can make).

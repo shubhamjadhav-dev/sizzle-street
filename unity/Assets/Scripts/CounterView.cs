@@ -10,14 +10,15 @@ namespace SizzleStreet.Game
 {
     /// <summary>
     /// One deep counter seen from above: machines built into it, a mat with a plate for every dish in the middle,
-    /// and a drawer for every ingredient in front. It shows only what the menu needs, and gets smaller when the screen is full.
+    /// and a tray for every ingredient in front. It shows only what the menu needs, and gets smaller when the screen is full.
     /// </summary>
     internal sealed class CounterView
     {
-        private const float Back = -10, MachineY = -190, Edge = -382, DrawerY = -460, DrawerHeight = 152, Gap = 14, Margin = 52;
-        private const float MatEdge = 24, RowStep = 102, NarrowPlace = 150, WidePlace = 270, DrinkWidth = 270, NarrowCrate = 170, WideCrate = 240;
+        private const float Back = -10, MachineY = -190, Edge = -560, CrateY = -450, Gap = 14, Margin = 52;
+        private const float MatEdge = 24, RowStep = 102, NarrowPlace = 150, WidePlace = 270, DrinkWidth = 250, NarrowCrate = 170, WideCrate = 258;
+        private const float CrateShape = 0.655f; // height of a tray compared with its width
 
-        /// <summary>The ingredients and the dish each one is for, in the order the drawers are in.</summary>
+        /// <summary>The ingredients and the dish each one is for, in the order the trays are in.</summary>
         private static readonly (string item, string dish)[] Ingredients =
         {
             ("fries", "fries"), ("onion", "onionrings"), ("bun", "burger"), ("roll", "hotdog"), ("shell", "taco"),
@@ -58,12 +59,10 @@ namespace SizzleStreet.Game
             var bottom = -root.rect.height / 2 - 120; // past the bottom of the screen
             var wide = root.rect.width + 600;
             _back = ui.Group(root, "Back", 0, 0, 0, 0);
-            var doors = Mathf.Ceil((edge - bottom) / 400) * 400; // whole doors, so that they start right under the edge
-            var front = ui.Picture(_back, "counter_front", 0, edge - doors / 2, wide, doors);
-            front.type = Image.Type.Tiled;
+            ui.Picture(_back, "counter_front", 0, (edge + bottom) / 2, wide, edge - bottom).preserveAspect = false;
             ui.Picture(_back, "counter_top", 0, (Back + edge) / 2, wide, Back - edge).preserveAspect = false;
             _panels = ui.Group(root, "Counter", 0, MachineY - extra * 0.25f, 0, 0);
-            _pantry = ui.Group(root, "Pantry", 0, DrawerY - extra * 0.6f, 0, 0);
+            _pantry = ui.Group(root, "Pantry", 0, CrateY - extra * 0.5f, 0, 0);
 
             var dishes = DishOrder.Where(id => kitchen.Menu.Any(d => d.Id == id)).ToList();
             var crates = Ingredients.Where(i => kitchen.Menu.Any(d => d.Id == i.dish)).Select(i => i.item).ToList();
@@ -87,7 +86,7 @@ namespace SizzleStreet.Game
             if (machines.Contains("fryer")) Machine("fryer");
             if (dishes.Count > 0) Mat();
             foreach (var id in machines.Where(id => id != "fryer")) Machine(id);
-            Drawers();
+            Crates();
             Decorate();
             _stations.AddRange(stationViews);
             _trays.AddRange(trayViews);
@@ -99,7 +98,7 @@ namespace SizzleStreet.Game
                 var machineWidth = WidthOf(id);
                 if (id == "blender") _ui.Picture(_panels, "drip_tray", left + machineWidth / 2, -134, machineWidth - 10, 74);
                 stationViews[index] = new StationView(_ui, _panels, KindOf(id), left + machineWidth / 2, () => _onStation(index));
-                if (id == "blender") Cups("smoothie", -118, 96, 130, new Color(1f, 0.55f, 0.5f));
+                if (id == "blender") Cups("smoothie", left + machineWidth / 2, machineWidth / 3, -118, 96, 130, 0.5f, new Color(1f, 0.55f, 0.5f));
                 left += machineWidth + (id == "grill-1" ? 0 : Gap); // the two halves of the grill touch
             }
 
@@ -110,20 +109,30 @@ namespace SizzleStreet.Game
                 var taps = _ui.Block(_panels, "crate_cola", left + DrinkWidth / 2, 82, DrinkWidth, 180, Color.clear);
                 _crates["cola"] = taps.transform;
                 _ui.MakeButton(taps, () => _onPantry("cola"));
-                Cups("cola", -78, 130, 132, new Color(0.45f, 0.18f, 0.1f));
+                Cups("cola", left + DrinkWidth / 2 + 17, 61, -82, 130, 118, 0.24f, new Color(0.45f, 0.18f, 0.1f)); // the taps are right of the middle
                 left += DrinkWidth + Gap;
             }
 
-            void Cups(string drink, float y, float height, float size, Color liquid)
+            void Cups(string drink, float centre, float step, float y, float height, float size, float tap, Color liquid)
             {
-                var x = left + DrinkWidth / 6;
+                var x = centre - step;
                 for (var i = 0; i < trayViews.Length; i++)
                 {
                     if (kitchen.Counter.Trays[i].Dish.Id != drink) continue;
                     var index = i;
-                    trayViews[i] = new TrayView(_ui, _panels, drink, x, y, DrinkWidth / 3, height, () => _onTray(index), size, liquid);
-                    x += DrinkWidth / 3;
+                    trayViews[i] = new TrayView(_ui, _panels, drink, x, y, step, height, () => _onTray(FullCup(index)), size, tap, liquid);
+                    x += step;
                 }
+            }
+
+            // The cups are small and close together, so a tap on an empty one means the full one next to it.
+            int FullCup(int index)
+            {
+                var trays = kitchen.Counter.Trays;
+                if (trays[index].IsFinished) return index;
+                for (var i = 0; i < trays.Count; i++)
+                    if (trays[i].IsFinished && trays[i].Dish.Id == trays[index].Dish.Id) return i;
+                return index;
             }
 
             void Mat()
@@ -144,15 +153,14 @@ namespace SizzleStreet.Game
                 left += matWidth + Gap;
             }
 
-            void Drawers()
+            void Crates()
             {
                 var step = Mathf.Min(WideCrate, (width - 2 * MatEdge) / crates.Count);
                 for (var i = 0; i < crates.Count; i++)
                 {
                     var item = crates[i];
                     var x = (i - (crates.Count - 1) / 2f) * step;
-                    _ui.Picture(_pantry, "panel_drawer", x, 0, step - 8, DrawerHeight);
-                    var crate = _ui.Picture(_pantry, "crate_" + item, x, 6, step - 30, 138);
+                    var crate = _ui.Picture(_pantry, "crate_" + item, x, 0, step - 4, (step - 4) * CrateShape);
                     _crates[item] = crate.transform;
                     _ui.MakeButton(crate, () => _onPantry(item));
                 }

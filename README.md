@@ -22,7 +22,7 @@ This is an early test version, not yet on Google Play. It works offline. Ads onl
 ## How to play
 
 1. Look at what each customer wants. The bar next to the order is their patience.
-2. Tap the ingredients in the drawers at the bottom. Patties and sausages go on the grill, potatoes into the fryer, and buns straight onto a plate.
+2. Tap the ingredients in the trays at the bottom. Patties and sausages go on the grill, potatoes into the fryer, and buns straight onto a plate.
 3. When the food says **READY!**, tap it. It goes to its own plate. Each dish has three plates, so you can cook ahead. Cola is poured at its own machine, and smoothies at the blender. Wait too long and it burns.
 4. Tap finished food to serve it. In a big order you can serve each dish as soon as it is ready, and get paid for it.
 5. A shift lasts 90 seconds and has three goals. Each goal you reach gives a star and 15 coins. You keep everything you earn, and there is nothing to lose. Before a shift you can add boosters for coins, such as 20 more seconds.
