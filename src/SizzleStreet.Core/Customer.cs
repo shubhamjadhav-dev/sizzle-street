@@ -50,6 +50,8 @@ namespace SizzleStreet.Core
             return true;
         }
 
+        internal void CalmDown() => PatienceRemaining = PatienceSeconds;
+
         internal void Deliver(Recipe dish) => _delivered[IndexOfOpen(dish)] = true;
 
         private int IndexOfOpen(Recipe dish)

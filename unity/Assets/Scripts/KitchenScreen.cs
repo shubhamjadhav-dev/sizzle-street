@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SizzleStreet.Core;
 using UnityEngine;
@@ -22,13 +23,16 @@ namespace SizzleStreet.Game
         private readonly Action<string> _onPantry;
         private readonly Text _time, _coins, _combo;
         private readonly ChefBar _chef;
+        private readonly GoalBar _goalBar;
+        private readonly GameObject _cookies;
         private readonly Customer?[] _watched;
         private readonly bool[][] _delivered;
         private CounterView? _counter;
+        private IReadOnlyList<ShiftGoal> _goals = Array.Empty<ShiftGoal>();
         private float _shownCoins;
         private int _lastCombo, _lastSecond;
 
-        public KitchenScreen(Ui ui, Transform parent, Action<int> onSeat, Action<int> onStation, Action<string> onPantry, Action<int> onTray)
+        public KitchenScreen(Ui ui, Transform parent, Action<int> onSeat, Action<int> onStation, Action<string> onPantry, Action<int> onTray, Action onCookies)
         {
             _ui = ui;
             _onStation = onStation;
@@ -56,7 +60,13 @@ namespace SizzleStreet.Game
             _comboRoot = comboPanel.gameObject;
             ui.Picture(comboPanel, "flame", -92, 2, 66, 66);
             _combo = ui.Label(comboPanel, "", 34, 0, 180, 70, 42, Ui.Ink);
-            _chef = new ChefBar(ui, hud, 660, 0, 440);
+            _goalBar = new GoalBar(ui, _fx, hud, 214);
+            _chef = new ChefBar(ui, hud, 605, 0, 290);
+            var cookies = ui.Picture(hud, "btn_orange", 850, -4, 136, 124);
+            cookies.name = "Cookies";
+            ui.MakeButton(cookies, onCookies);
+            ui.Picture(cookies.transform, "boost_cookies", 0, 6, 100, 100);
+            _cookies = cookies.gameObject;
 
             _effects.SetAsLastSibling(); // flying things are drawn above everything else
         }
@@ -66,8 +76,11 @@ namespace SizzleStreet.Game
         public void SetVisible(bool visible) => _root.SetActive(visible);
 
         /// <summary>Draws the counter for this kitchen. Call it at the start of every shift.</summary>
-        public void Build(Kitchen kitchen)
+        /// <param name="goals">Empty in the practice round.</param>
+        public void Build(Kitchen kitchen, IReadOnlyList<ShiftGoal> goals)
         {
+            _goals = goals;
+            _goalBar.Begin(goals);
             _counter?.Remove();
             _counter = new CounterView(_ui, _fx, _counterRoot, kitchen, _onStation, _onPantry, _onTray);
             for (var i = 0; i < _watched.Length; i++) _watched[i] = null;
@@ -95,6 +108,9 @@ namespace SizzleStreet.Game
             _coins.text = Mathf.FloorToInt(_shownCoins).ToString();
             _chef.Show(xp + shift.EarnedXp);
 
+            _goalBar.Show(_goals, shift, kitchen);
+            _cookies.SetActive(shift.CookiePlates > 0);
+
             _comboRoot.SetActive(shift.Combo > 1);
             _combo.text = "x" + shift.Combo;
             if (shift.Combo > _lastCombo && shift.Combo > 1)
@@ -107,6 +123,17 @@ namespace SizzleStreet.Game
 
         /// <summary>Where the tutorial hand points, measured from the middle of the screen.</summary>
         public Vector2 PositionOf(string name) => _counter!.PositionOf(name);
+
+        /// <summary>Cookies fly to everyone who is waiting.</summary>
+        public void OfferCookies(Customer?[] seats)
+        {
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                if (seats[i] == null) continue;
+                var at = (Vector2)_seats[i].Position + new Vector2(-110, 40);
+                _fx.Fly("boost_cookies", _fx.Local(_cookies.transform), at, 130, 0.5f, 100, 0.8f, i * 0.08f, () => _fx.Burst("heart", at, 5, 52));
+            }
+        }
 
         /// <summary>The customer pays: "+15" pops up and coins fly to the coins at the top.</summary>
         public void Celebrate(int seat, int coins)
